@@ -1,0 +1,61 @@
+# Firebase App Hosting configuration — Hatake IT (Nordic Technology)
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 20
+  concurrency: 80
+
+env:
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyDhTupohhRy801DQTYgaBqUS20bm-spHqQ
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: hatakeit.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: hatakeit
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: hatakeit.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "321818404845"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:321818404845:web:6f53270c7f4bb6bbe429e4
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-K2JYWF1V6P
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: ADMIN_EMAIL
+    value: admin@hatake.it
+    availability:
+      - RUNTIME
+  - variable: NEXT_PUBLIC_ADMIN_EMAIL
+    value: admin@hatake.it
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: ADMIN_PASSWORD
+    secret: ADMIN_PASSWORD
+    availability:
+      - RUNTIME
+  - variable: ADMIN_DEV_ACCESS_KEY
+    secret: ADMIN_PASSWORD
+    availability:
+      - RUNTIME

@@ -1,0 +1,545 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Hatake IT (Nordic Technology)
+// ===============================================================
+//
+// Collection: system
+// Document ID: admin_config (singleton bootstrap lock)
+// Fields:
+//   - primaryAdminUid: string (required, immutable, 1..128 chars) - Bootstrapped primary admin UID
+//   - initializedAt: timestamp (required, immutable) - Bootstrap timestamp
+//
+// Collection: admins
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required, immutable, 1..128 chars) - Admin Firebase Auth UID
+//   - role: string (required, enum: ['admin']) - Explicit role marker
+//   - grantedBy: string (required, immutable, 1..128 chars) - Granting admin UID
+//   - createdAt: timestamp (required, immutable) - Creation timestamp
+//
+// Collection: inquiries
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required, 2..120 chars) - Client or company name
+//   - email: string (required, 5..160 chars, valid email) - Client contact email (PII)
+//   - serviceCategory: string (required, enum) - Requested engineering service
+//   - budgetRange: string (required, 2..80 chars) - Estimated project budget tier
+//   - timeline: string (required, 2..80 chars) - Target delivery timeline
+//   - details: string (required, 10..4000 chars) - Project scope and specifications
+//   - status: string (required, enum: ['New', 'In Review', 'Completed']) - Triage status
+//   - createdAt: timestamp (required, immutable) - Submission timestamp
+//   - updatedAt: timestamp (required) - Last status update timestamp
+//
+// Collection: feedback
+// Document ID: auto-generated
+// Fields:
+//   - rating: int (required, 1..5) - Star rating
+//   - projectRef: string (required, 0..160 chars) - Optional deployed site reference
+//   - category: string (required, enum: ['UX', 'Performance', 'General']) - Feedback category
+//   - message: string (required, 3..3000 chars) - Feedback message body
+//   - status: string (required, enum: ['New', 'In Review', 'Completed']) - Review status
+//   - createdAt: timestamp (required, immutable) - Submission timestamp
+//   - updatedAt: timestamp (required) - Last status update timestamp
+//
+// Collection: portfolio
+// Document ID: {projectId}
+// Fields:
+//   - slug: string (required, 2..100 chars) - URL-safe identifier
+//   - title: string (required, 2..120 chars) - Deployment title
+//   - category: string (required, enum) - Portfolio filter category
+//   - url: string (required, 8..300 chars, https/http) - Live Vercel/public URL
+//   - summary: string (required, 10..500 chars) - Concise deployment overview
+//   - architecture: string (required, 10..1500 chars) - Technical stack & architecture notes
+//   - metrics: string (required, 2..140 chars) - Key performance/engineering metric
+//   - tags: list<string> (required, 1..12 items) - Tech stack badges
+//   - featured: bool (required) - Highlighted on Home page
+//   - visible: bool (required) - Published on /portfolio
+//   - createdAt: timestamp (required, immutable) - Creation timestamp
+//   - updatedAt: timestamp (required) - Last edit timestamp
+//
+// Collection: academy_progress
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required, immutable, matches userId) - Owner UID
+//   - completedSteps: list<string> (required, 0..200 items) - Checked AI Academy step IDs
+//   - updatedAt: timestamp (required) - Sync timestamp
+//
+// Collection: store_products
+// Document ID: {productId}
+// Fields:
+//   - slug: string (required, 2..100 chars)
+//   - name: string (required, 2..120 chars)
+//   - sku: string (required, 2..40 chars)
+//   - category: string (required, enum)
+//   - priceSek: int (required, 0..100000000)
+//   - compareAtPriceSek: int (required, 0..100000000)
+//   - billingType: string (required, enum: ['one-time', 'monthly'])
+//   - stockStatus: string (required, enum)
+//   - deliveryTime: string (required, 2..80 chars)
+//   - badge: string (required, 0..40 chars)
+//   - summary: string (required, 10..600 chars)
+//   - features: list<string> (required, 1..10 items)
+//   - featured: bool (required)
+//   - visible: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Collection: store_orders
+// Document ID: auto-generated
+// Fields:
+//   - orderNumber: string (required, 4..40 chars)
+//   - customerName: string (required, 2..120 chars)
+//   - customerEmail: string (required, valid email) - PII
+//   - company: string (required, 0..120 chars)
+//   - notes: string (required, 0..1000 chars)
+//   - itemSummary: string (required, 2..1000 chars)
+//   - itemCount: int (required, 1..999)
+//   - subtotalSek: int (required, 0..100000000)
+//   - vatSek: int (required, 0..100000000)
+//   - totalSek: int (required, 0..200000000)
+//   - status: string (required, enum: ['New', 'Processing', 'Fulfilled'])
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= 300 &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidImageUrl(img) {
+      return img is string &&
+        img.size() <= 400000 &&
+        (img == '' ||
+         img.matches("^https://.*") ||
+         img.matches("^http://.*") ||
+         img.matches("^/.*") ||
+         img.matches("^data:image/.*"));
+    }
+
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    function isValidTagList(tags) {
+      return tags is list &&
+        tags.size() >= 1 &&
+        tags.size() <= 12 &&
+        tags[0] is string &&
+        tags[0].size() >= 1 &&
+        tags[0].size() <= 40 &&
+        (tags.size() < 2 || (tags[1] is string && tags[1].size() <= 40)) &&
+        (tags.size() < 3 || (tags[2] is string && tags[2].size() <= 40)) &&
+        (tags.size() < 4 || (tags[3] is string && tags[3].size() <= 40)) &&
+        (tags.size() < 5 || (tags[4] is string && tags[4].size() <= 40)) &&
+        (tags.size() < 6 || (tags[5] is string && tags[5].size() <= 40)) &&
+        (tags.size() < 7 || (tags[6] is string && tags[6].size() <= 40)) &&
+        (tags.size() < 8 || (tags[7] is string && tags[7].size() <= 40)) &&
+        (tags.size() < 9 || (tags[8] is string && tags[8].size() <= 40)) &&
+        (tags.size() < 10 || (tags[9] is string && tags[9].size() <= 40)) &&
+        (tags.size() < 11 || (tags[10] is string && tags[10].size() <= 40)) &&
+        (tags.size() < 12 || (tags[11] is string && tags[11].size() <= 40));
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.get('admin', false) == true ||
+        (request.auth.token.get('email', '') == 'admin@hatake.it' &&
+         request.auth.token.get('email_verified', false) == true) ||
+        (exists(/databases/$(database)/documents/system/admin_config) &&
+         get(/databases/$(database)/documents/system/admin_config).data.primaryAdminUid == request.auth.uid) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAdminConfig(data) {
+      let fields = ['primaryAdminUid', 'initializedAt'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.primaryAdminUid is string &&
+        data.primaryAdminUid.size() >= 1 &&
+        data.primaryAdminUid.size() <= 128 &&
+        data.primaryAdminUid == request.auth.uid &&
+        isRecent(data.initializedAt);
+    }
+
+    function isValidAdminDoc(data, userId) {
+      let fields = ['uid', 'role', 'grantedBy', 'createdAt'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        data.role == 'admin' &&
+        data.grantedBy is string &&
+        data.grantedBy.size() >= 1 &&
+        data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      let fields = [
+        'name',
+        'email',
+        'serviceCategory',
+        'budgetRange',
+        'timeline',
+        'details',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.serviceCategory in ['AI Solutions', 'Full-Stack Web App', '3D Experience', 'Custom Integration'] &&
+        data.budgetRange is string && data.budgetRange.size() >= 2 && data.budgetRange.size() <= 80 &&
+        data.timeline is string && data.timeline.size() >= 2 && data.timeline.size() <= 80 &&
+        data.details is string && data.details.size() >= 10 && data.details.size() <= 4000 &&
+        data.status in ['New', 'In Review', 'Completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      let fields = [
+        'rating',
+        'projectRef',
+        'category',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.projectRef is string && data.projectRef.size() <= 160 &&
+        data.category in ['UX', 'Performance', 'General'] &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 3000 &&
+        data.status in ['New', 'In Review', 'Completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data) {
+      let fields = [
+        'slug',
+        'title',
+        'category',
+        'url',
+        'summary',
+        'architecture',
+        'metrics',
+        'tags',
+        'imageUrl',
+        'featured',
+        'visible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.category in ['E-Commerce', 'Gaming & 3D', 'SaaS & Finance', 'Hospitality & Brands'] &&
+        isValidUrl(data.url) &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500 &&
+        data.architecture is string && data.architecture.size() >= 10 && data.architecture.size() <= 1500 &&
+        data.metrics is string && data.metrics.size() >= 2 && data.metrics.size() <= 140 &&
+        isValidTagList(data.tags) &&
+        isValidImageUrl(data.imageUrl) &&
+        data.featured is bool &&
+        data.visible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAcademyProgress(data, userId) {
+      let fields = ['uid', 'completedSteps', 'updatedAt'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        data.completedSteps is list &&
+        data.completedSteps.size() <= 200 &&
+        (data.completedSteps.size() == 0 || (data.completedSteps[0] is string && data.completedSteps[0].size() <= 80)) &&
+        isRecent(data.updatedAt);
+    }
+
+    function isValidFeatureList(features) {
+      return features is list &&
+        features.size() >= 1 &&
+        features.size() <= 10 &&
+        features[0] is string &&
+        features[0].size() >= 1 &&
+        features[0].size() <= 120 &&
+        (features.size() < 2 || (features[1] is string && features[1].size() <= 120)) &&
+        (features.size() < 3 || (features[2] is string && features[2].size() <= 120)) &&
+        (features.size() < 4 || (features[3] is string && features[3].size() <= 120)) &&
+        (features.size() < 5 || (features[4] is string && features[4].size() <= 120)) &&
+        (features.size() < 6 || (features[5] is string && features[5].size() <= 120)) &&
+        (features.size() < 7 || (features[6] is string && features[6].size() <= 120)) &&
+        (features.size() < 8 || (features[7] is string && features[7].size() <= 120)) &&
+        (features.size() < 9 || (features[8] is string && features[8].size() <= 120)) &&
+        (features.size() < 10 || (features[9] is string && features[9].size() <= 120));
+    }
+
+    function isValidStoreProduct(data) {
+      let fields = [
+        'slug',
+        'name',
+        'sku',
+        'category',
+        'priceSek',
+        'compareAtPriceSek',
+        'billingType',
+        'stockStatus',
+        'deliveryTime',
+        'badge',
+        'imageUrl',
+        'summary',
+        'features',
+        'featured',
+        'visible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 40 &&
+        data.category in ['Hardware & Peripherals', 'Websites & E-Commerce', 'Logos & Branding', 'AI & Engineering'] &&
+        data.priceSek is int && data.priceSek >= 0 && data.priceSek <= 100000000 &&
+        data.compareAtPriceSek is int && data.compareAtPriceSek >= 0 && data.compareAtPriceSek <= 100000000 &&
+        data.billingType in ['one-time', 'monthly'] &&
+        data.stockStatus in ['In Stock', 'Limited', 'Made to Order', 'Out of Stock'] &&
+        data.deliveryTime is string && data.deliveryTime.size() >= 2 && data.deliveryTime.size() <= 80 &&
+        data.badge is string && data.badge.size() <= 40 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600 &&
+        isValidFeatureList(data.features) &&
+        data.featured is bool &&
+        data.visible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreOrder(data) {
+      let fields = [
+        'orderNumber',
+        'customerName',
+        'customerEmail',
+        'company',
+        'notes',
+        'itemSummary',
+        'itemCount',
+        'subtotalSek',
+        'vatSek',
+        'totalSek',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        isValidEmail(data.customerEmail) &&
+        data.company is string && data.company.size() <= 120 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.itemSummary is string && data.itemSummary.size() >= 2 && data.itemSummary.size() <= 1000 &&
+        data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 999 &&
+        data.subtotalSek is int && data.subtotalSek >= 0 && data.subtotalSek <= 100000000 &&
+        data.vatSek is int && data.vatSek >= 0 && data.vatSek <= 100000000 &&
+        data.totalSek is int && data.totalSek >= 0 && data.totalSek <= 200000000 &&
+        data.status in ['New', 'Processing', 'Fulfilled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Singleton first-admin claim lock (contains zero PII; immutable once created)
+    match /system/admin_config {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        !exists(/databases/$(database)/documents/system/admin_config) &&
+        isValidAdminConfig(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Explicit admin roster (managed strictly by existing admins)
+    match /admins/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() &&
+        isValidAdminDoc(request.resource.data, userId) &&
+        request.resource.data.grantedBy == request.auth.uid &&
+        isRecent(request.resource.data.createdAt);
+      allow update: if isAdmin() &&
+        isValidAdminDoc(request.resource.data, userId) &&
+        areImmutableFieldsUnchanged(['uid', 'grantedBy', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Client Project Inquiries (contains email PII — read/manage restricted strictly to admins)
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin();
+      allow create: if isValidInquiry(request.resource.data) &&
+        request.resource.data.status == 'New' &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidInquiry(request.resource.data) &&
+        areImmutableFieldsUnchanged(['name', 'email', 'serviceCategory', 'budgetRange', 'timeline', 'details', 'createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // Client & Visitor Feedback (read/manage restricted strictly to admins)
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin();
+      allow create: if isValidFeedback(request.resource.data) &&
+        request.resource.data.status == 'New' &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidFeedback(request.resource.data) &&
+        areImmutableFieldsUnchanged(['rating', 'projectRef', 'category', 'message', 'createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // Portfolio CMS Entries (authenticated read in CMS, strict admin write)
+    match /portfolio/{projectId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() &&
+        isValidPortfolioProject(request.resource.data) &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidPortfolioProject(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // Admin AI Engineering Academy Progress (strictly owner-scoped)
+    match /academy_progress/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidAcademyProgress(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        isValidAcademyProgress(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // SEK Store Products (authenticated CMS sync, strict admin write)
+    match /store_products/{productId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() &&
+        isValidStoreProduct(request.resource.data) &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidStoreProduct(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // SEK Store Customer Orders (contains customer email PII — read/manage restricted strictly to admins)
+    match /store_orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if isValidStoreOrder(request.resource.data) &&
+        request.resource.data.status == 'New' &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidStoreOrder(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'orderNumber',
+          'customerName',
+          'customerEmail',
+          'company',
+          'notes',
+          'itemSummary',
+          'itemCount',
+          'subtotalSek',
+          'vatSek',
+          'totalSek',
+          'createdAt'
+        ]) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "eur3"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Hatake IT",
+        "supportEmail": "support@hatake.it",
+        "authorizedRedirectUris": [
+          "https://hatakeit.firebaseapp.com/__/auth/handler",
+          "https://hatakeit-web--hatakeit.europe-west4.hosted.app",
+          "http://localhost"
+        ]
+      }
+    }
+  },
+  "hosting": {
+    "site": "hatakeit",
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/:path*",
+        "destination": "https://hatakeit-web--hatakeit.europe-west4.hosted.app/:path*",
+        "type": 301
+      }
+    ]
+  },
+  "apphosting": {
+    "backendId": "hatakeit-web",
+    "rootDir": "/",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".next",
+      ".vercel",
+      ".agents",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "functions"
+    ]
+  }
+}

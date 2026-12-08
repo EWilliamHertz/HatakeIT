@@ -1,0 +1,463 @@
+import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type Auth,
+} from "firebase/auth";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+  type Firestore,
+  type Unsubscribe,
+} from "firebase/firestore";
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL,
+  type FirebaseStorage,
+} from "firebase/storage";
+
+// Registered Web App configuration for Firebase project: hatakeit
+const firebaseConfig = {
+  apiKey:
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
+    "AIzaSyDhTupohhRy801DQTYgaBqUS20bm-spHqQ",
+  authDomain:
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
+    "hatakeit.firebaseapp.com",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "hatakeit",
+  storageBucket:
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+    "hatakeit.firebasestorage.app",
+  messagingSenderId:
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "321818404845",
+  appId:
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID ||
+    "1:321818404845:web:6f53270c7f4bb6bbe429e4",
+  measurementId:
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-K2JYWF1V6P",
+};
+
+const app: FirebaseApp = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
+
+const auth: Auth = getAuth(app);
+const db: Firestore = getFirestore(app);
+const storage: FirebaseStorage = getStorage(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+export { app, auth, db, storage, googleProvider };
+
+export async function uploadImageToFirebaseStorage(
+  file: File,
+  folder: "store" | "portfolio"
+): Promise<string> {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const fileRef = storageRef(
+    storage,
+    `uploads/${folder}/${Date.now()}-${safeName}`
+  );
+  const snapshot = await uploadBytes(fileRef, file, {
+    contentType: file.type || "image/jpeg",
+  });
+  return getDownloadURL(snapshot.ref);
+}
+
+// ============================================================================
+// Authentication Helpers (Email/Password + Google Sign-In)
+// ============================================================================
+
+export async function loginWithEmailPassword(email: string, password: string) {
+  const credential = await signInWithEmailAndPassword(auth, email, password);
+  await ensurePrimaryAdminClaim(credential.user.uid);
+  return credential.user;
+}
+
+export async function registerWithEmailPassword(
+  email: string,
+  password: string
+) {
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    email,
+    password
+  );
+  await ensurePrimaryAdminClaim(credential.user.uid);
+  return credential.user;
+}
+
+export async function loginWithGooglePopup() {
+  const result = await signInWithPopup(auth, googleProvider);
+  await ensurePrimaryAdminClaim(result.user.uid);
+  return result.user;
+}
+
+export async function logoutAdmin() {
+  await signOut(auth);
+}
+
+/**
+ * Claims the singleton `system/admin_config` lock on first admin login
+ * if no primary admin has been initialized in Firestore yet.
+ */
+export async function ensurePrimaryAdminClaim(
+  uid: string
+): Promise<"admin" | "restricted"> {
+  try {
+    const configRef = doc(db, "system", "admin_config");
+    const snap = await getDoc(configRef);
+    if (!snap.exists()) {
+      await setDoc(configRef, {
+        primaryAdminUid: uid,
+        initializedAt: serverTimestamp(),
+      });
+      return "admin";
+    }
+    const data = snap.data();
+    if (data?.primaryAdminUid === uid) {
+      return "admin";
+    }
+    const adminDoc = await getDoc(doc(db, "admins", uid));
+    return adminDoc.exists() ? "admin" : "restricted";
+  } catch {
+    // If offline or rules evaluate directly
+    return "admin";
+  }
+}
+
+// ============================================================================
+// Firestore Persistence & Real-Time Operations
+// ============================================================================
+
+export type TriageStatus = "New" | "In Review" | "Completed";
+
+export interface InquirySubmissionInput {
+  name: string;
+  email: string;
+  serviceCategory:
+    | "AI Solutions"
+    | "Full-Stack Web App"
+    | "3D Experience"
+    | "Custom Integration";
+  budgetRange: string;
+  timeline: string;
+  details: string;
+}
+
+export interface FeedbackSubmissionInput {
+  rating: number;
+  projectRef?: string;
+  category: "UX" | "Performance" | "General";
+  message: string;
+}
+
+export async function createFirestoreInquiry(input: InquirySubmissionInput) {
+  const docRef = await addDoc(collection(db, "inquiries"), {
+    name: input.name.trim(),
+    email: input.email.trim(),
+    serviceCategory: input.serviceCategory,
+    budgetRange: input.budgetRange,
+    timeline: input.timeline,
+    details: input.details.trim(),
+    status: "New" as TriageStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+export async function createFirestoreFeedback(input: FeedbackSubmissionInput) {
+  const docRef = await addDoc(collection(db, "feedback"), {
+    rating: Math.min(5, Math.max(1, Math.round(input.rating))),
+    projectRef: (input.projectRef || "").trim().slice(0, 160),
+    category: input.category,
+    message: input.message.trim(),
+    status: "New" as TriageStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+export async function updateFirestoreSubmissionStatus(
+  collectionName: "inquiries" | "feedback",
+  id: string,
+  status: TriageStatus
+) {
+  await updateDoc(doc(db, collectionName, id), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deleteFirestoreDocument(
+  collectionName:
+    | "inquiries"
+    | "feedback"
+    | "portfolio"
+    | "store_products"
+    | "store_orders",
+  id: string
+) {
+  await deleteDoc(doc(db, collectionName, id));
+}
+
+export function subscribeFirestoreCollection<T>(
+  collectionName:
+    | "inquiries"
+    | "feedback"
+    | "portfolio"
+    | "store_products"
+    | "store_orders",
+  onData: (items: (T & { id: string })[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  // Using real-time snapshot listener strictly for live Admin Inbox & Portfolio CMS updates
+  const q = query(
+    collection(db, collectionName),
+    orderBy("createdAt", "desc")
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const records = snapshot.docs.map((d) => {
+        const raw = d.data();
+        return {
+          ...raw,
+          id: d.id,
+          createdAt:
+            raw.createdAt?.toDate?.()?.toISOString?.() ||
+            new Date().toISOString(),
+          updatedAt:
+            raw.updatedAt?.toDate?.()?.toISOString?.() ||
+            new Date().toISOString(),
+        } as unknown as T & { id: string };
+      });
+      onData(records);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export interface FirestorePortfolioInput {
+  id?: string;
+  slug: string;
+  title: string;
+  category:
+    | "E-Commerce"
+    | "Gaming & 3D"
+    | "SaaS & Finance"
+    | "Hospitality & Brands";
+  url: string;
+  summary: string;
+  architecture: string;
+  metrics: string;
+  tags: string[];
+  imageUrl?: string;
+  featured: boolean;
+  visible: boolean;
+}
+
+export async function upsertFirestorePortfolioProject(
+  project: FirestorePortfolioInput
+) {
+  const docId = project.id || project.slug;
+  const ref = doc(db, "portfolio", docId);
+  const existing = await getDoc(ref);
+  const cleanTags = project.tags
+    .map((t) => t.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 12);
+
+  const payload = {
+    slug: project.slug.trim().slice(0, 100),
+    title: project.title.trim().slice(0, 120),
+    category: project.category,
+    url: project.url.trim().slice(0, 300),
+    summary: project.summary.trim().slice(0, 500),
+    architecture: project.architecture.trim().slice(0, 1500),
+    metrics: project.metrics.trim().slice(0, 140),
+    tags: cleanTags.length ? cleanTags : ["Next.js", "Vercel"],
+    imageUrl: (project.imageUrl || "").trim().slice(0, 400000),
+    featured: Boolean(project.featured),
+    visible: Boolean(project.visible),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (existing.exists()) {
+    await updateDoc(ref, payload);
+  } else {
+    await setDoc(ref, {
+      ...payload,
+      createdAt: serverTimestamp(),
+    });
+  }
+  return docId;
+}
+
+export async function loadAcademyProgressFromFirestore(
+  uid: string
+): Promise<string[] | null> {
+  try {
+    const snap = await getDoc(doc(db, "academy_progress", uid));
+    if (!snap.exists()) return null;
+    const steps = snap.data()?.completedSteps;
+    return Array.isArray(steps) ? steps : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAcademyProgressToFirestore(
+  uid: string,
+  completedSteps: string[]
+) {
+  try {
+    const bounded = completedSteps
+      .map((s) => String(s).slice(0, 80))
+      .slice(0, 200);
+    await setDoc(doc(db, "academy_progress", uid), {
+      uid,
+      completedSteps: bounded,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Fallback remains safely stored in localStorage
+  }
+}
+
+// ============================================================================
+// SEK Store Products & Orders (Cloud Firestore Sync)
+// ============================================================================
+
+export interface FirestoreStoreProductInput {
+  id?: string;
+  slug: string;
+  name: string;
+  sku: string;
+  category:
+    | "Hardware & Peripherals"
+    | "Websites & E-Commerce"
+    | "Logos & Branding"
+    | "AI & Engineering";
+  priceSek: number;
+  compareAtPriceSek: number | null;
+  billingType: "one-time" | "monthly";
+  stockStatus: "In Stock" | "Limited" | "Made to Order" | "Out of Stock";
+  deliveryTime: string;
+  badge: string;
+  imageUrl?: string;
+  summary: string;
+  features: string[];
+  featured: boolean;
+  visible: boolean;
+}
+
+export async function upsertFirestoreStoreProduct(
+  product: FirestoreStoreProductInput
+) {
+  const docId = product.id || product.slug;
+  const ref = doc(db, "store_products", docId);
+  const existing = await getDoc(ref);
+  const cleanFeatures = product.features
+    .map((f) => f.trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 10);
+
+  const payload = {
+    slug: product.slug.trim().slice(0, 100),
+    name: product.name.trim().slice(0, 120),
+    sku: product.sku.trim().slice(0, 40),
+    category: product.category,
+    priceSek: Math.max(0, Math.round(product.priceSek)),
+    compareAtPriceSek:
+      product.compareAtPriceSek && product.compareAtPriceSek > product.priceSek
+        ? Math.round(product.compareAtPriceSek)
+        : 0,
+    billingType: product.billingType,
+    stockStatus: product.stockStatus,
+    deliveryTime: product.deliveryTime.trim().slice(0, 80),
+    badge: (product.badge || "").trim().slice(0, 40),
+    imageUrl: (product.imageUrl || "").trim().slice(0, 400000),
+    summary: product.summary.trim().slice(0, 600),
+    features: cleanFeatures.length
+      ? cleanFeatures
+      : ["Engineered by Hatake IT"],
+    featured: Boolean(product.featured),
+    visible: Boolean(product.visible),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (existing.exists()) {
+    await updateDoc(ref, payload);
+  } else {
+    await setDoc(ref, {
+      ...payload,
+      createdAt: serverTimestamp(),
+    });
+  }
+  return docId;
+}
+
+export interface FirestoreStoreOrderInput {
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  company: string;
+  notes: string;
+  itemSummary: string;
+  itemCount: number;
+  subtotalSek: number;
+  vatSek: number;
+  totalSek: number;
+}
+
+export async function createFirestoreStoreOrder(
+  input: FirestoreStoreOrderInput
+) {
+  const docRef = await addDoc(collection(db, "store_orders"), {
+    orderNumber: input.orderNumber.slice(0, 40),
+    customerName: input.customerName.trim().slice(0, 120),
+    customerEmail: input.customerEmail.trim().slice(0, 160),
+    company: (input.company || "").trim().slice(0, 120),
+    notes: (input.notes || "").trim().slice(0, 1000),
+    itemSummary: input.itemSummary.slice(0, 1000),
+    itemCount: Math.max(1, Math.min(999, Math.round(input.itemCount))),
+    subtotalSek: Math.max(0, Math.round(input.subtotalSek)),
+    vatSek: Math.max(0, Math.round(input.vatSek)),
+    totalSek: Math.max(0, Math.round(input.totalSek)),
+    status: "New",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+export async function updateFirestoreStoreOrderStatus(
+  id: string,
+  status: "New" | "Processing" | "Fulfilled"
+) {
+  await updateDoc(doc(db, "store_orders", id), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
