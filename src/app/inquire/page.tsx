@@ -190,7 +190,11 @@ export default function InquirePage() {
           />
         </div>
         <h1 className="font-display text-3xl font-bold sm:text-5xl metallic-heading">
-          Commission a System or Share Telemetry.
+          <span className="block">Commission a System</span>
+          <span className="mt-1.5 block font-mono text-xs font-normal uppercase tracking-[0.35em] text-cyan-300 sm:text-sm">
+            or
+          </span>
+          <span className="block">Share Telemetry.</span>
         </h1>
         <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-300/90 sm:text-base">
           Every inquiry and feedback transmission goes straight to The Hatake IT

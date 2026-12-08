@@ -207,7 +207,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     stockStatus: "In Stock",
     deliveryTime: "1–2 Business Days",
     badge: "Quick Delivery",
-    imageUrl: "/images/hatake-it-lockup.png",
+    imageUrl: "/images/hatake-it-logo.jpg",
     summary:
       "Clean, high-resolution custom logo design tailored to your business, hardware brand, or storefront — delivered ready for web, print, and social media.",
     features: [
@@ -233,7 +233,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     badge: "Enterprise AI",
     imageUrl: "",
     summary:
-      "Turnkey zero-hallucination company knowledge assistant powered by Neon DB pgvector, Firebase Auth role scoping, and Carbon citation-locked synthesis.",
+      "Turnkey citation-grounded company knowledge assistant powered by Neon DB pgvector, Firebase Auth role scoping, and Carbon citation-locked synthesis.",
     features: [
       "Neon Serverless Postgres + HNSW pgvector index",
       "PDF, Markdown & Docs automated ingestion pipeline",

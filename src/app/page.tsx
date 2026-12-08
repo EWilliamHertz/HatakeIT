@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -20,18 +19,8 @@ import {
 import { CORE_CAPABILITIES } from "@/data/capabilities";
 import { INITIAL_PORTFOLIO_PROJECTS } from "@/data/portfolio";
 import { RunicCircuitDivider, SectionEyebrow } from "@/components/ui/RunicDecor";
-
-const NordicCircuitCore = dynamic(
-  () => import("@/components/three/NordicCircuitCore"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="h-44 w-44 animate-pulse rounded-full border border-cyan-400/25 bg-sky-500/10" />
-      </div>
-    ),
-  }
-);
+import TetrisGame from "@/components/ui/TetrisGame";
+import GlimmerfallCardRail from "@/components/ui/GlimmerfallCardRail";
 
 const CAPABILITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "3d-animations": Box,
@@ -78,10 +67,10 @@ export default function HomePage() {
                 transition={{ duration: 0.5 }}
                 className="relative w-full max-w-[320px] sm:max-w-[380px] overflow-hidden rounded-2xl border border-sky-400/25 bg-[#050B14] p-2 shadow-ice-md"
               >
-                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-[#050B14]">
                   <Image
-                    src="/images/hatake-it-lockup.png"
-                    alt="Hatake IT — Nordic Technology Official Emblem"
+                    src="/images/hatake-it-logo.jpg"
+                    alt="Hatake IT — Trusted IT Solutions Official Logo"
                     fill
                     priority
                     sizes="(max-width: 640px) 320px, 380px"
@@ -129,7 +118,7 @@ export default function HomePage() {
               <div className="grid w-full grid-cols-3 gap-3 border-t border-sky-400/15 pt-6 sm:max-w-lg">
                 <div>
                   <p className="font-display text-xl font-bold text-white sm:text-2xl">
-                    28+
+                    25+
                   </p>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
                     Live Vercel Platforms
@@ -154,27 +143,18 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right / Interactive 3D WebGL Nordic Circuit Core */}
+            {/* Right / Interactive GlimmerFall TCG card deck */}
             <div className="lg:col-span-5">
-              <div className="nordic-card relative mx-auto aspect-square w-full max-w-[390px] sm:max-w-[450px] overflow-hidden p-2 shadow-ice-md">
-                <div className="absolute top-3.5 left-4 z-10 flex items-center gap-2 rounded-full border border-sky-400/25 bg-[#050B14]/85 px-3 py-1 backdrop-blur-md">
-                  <span className="h-2 w-2 rounded-full bg-cyan-300 animate-pulse" />
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-sky-200">
-                    WebGL Circuit Core // Interactive
+              <div className="nordic-card relative mx-auto aspect-square w-full max-w-[440px] overflow-hidden p-3 shadow-ice-md sm:aspect-[7/8] sm:max-w-[520px] sm:p-4">
+                <div className="absolute top-3.5 left-4 z-20 flex items-center gap-2 rounded-full border border-[#F2A900]/40 bg-[#050B14]/85 px-3 py-1 backdrop-blur-md">
+                  <span className="h-2 w-2 rounded-full bg-[#F2A900] animate-pulse" />
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#F2C24A]">
+                    GlimmerFall TCG // Interactive Deck
                   </span>
                 </div>
 
-                <div className="h-full w-full">
-                  <NordicCircuitCore />
-                </div>
-
-                <div className="pointer-events-none absolute bottom-3.5 inset-x-4 z-10 flex items-center justify-between rounded-xl border border-sky-400/15 bg-[#050B14]/80 px-3.5 py-2 backdrop-blur-md">
-                  <span className="font-mono text-[10px] text-slate-400">
-                    Touch / Pointer / Scroll Reactive
-                  </span>
-                  <span className="font-mono text-[10px] text-cyan-300">
-                    R3F • Three.js
-                  </span>
+                <div className="h-full w-full pt-9">
+                  <GlimmerfallCardRail variant="hero" />
                 </div>
               </div>
             </div>
@@ -376,7 +356,78 @@ export default function HomePage() {
       </section>
 
       {/* =====================================================================
-          4. DIRECT INQUIRY BANNER
+          4. INTERACTIVE NORDIC BLOCKFALL
+         ===================================================================== */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-3">
+            <SectionEyebrow tag="Interactive // System Test" code="BLOCKFALL v1.0" />
+            <h2 className="font-display text-2xl font-bold sm:text-4xl metallic-heading">
+              Nordic Blockfall. Engineered Between Builds.
+            </h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300/85 sm:text-base">
+              A small, fully client-side game running on the same interaction
+              budget as the rest of this site. Desktop uses WASD or arrow keys;
+              touch devices get an analog stick.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-[#050B14]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-cyan-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" />
+            No dependencies · 60 FPS
+          </span>
+        </div>
+
+        <div className="mt-8">
+          <TetrisGame />
+        </div>
+      </section>
+
+      {/* =====================================================================
+          5. FOUNDER
+         ===================================================================== */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="nordic-card metallic-sheen grid grid-cols-1 gap-7 p-6 sm:p-8 md:grid-cols-[280px_1fr] md:items-center">
+          <div className="relative aspect-[3/4] w-full max-w-[280px] overflow-hidden rounded-2xl border border-sky-400/25 bg-[#050B14]">
+            <Image
+              src="/images/founder-ernst-william-hertz.jpeg"
+              alt="Ernst-William Hertz, founder of Hatake IT, holding a Shiba Inu"
+              fill
+              sizes="(max-width: 768px) 100vw, 280px"
+              className="object-cover"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <SectionEyebrow tag="Founder // Direct Line" code="HATAKE IT" />
+            <h2 className="font-display text-2xl font-bold sm:text-4xl metallic-heading">
+              Ernst-William Hertz
+            </h2>
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-300">
+              Founder · Sweden
+            </p>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300/90 sm:text-base">
+              Hatake IT is a founder-led studio. Ernst-William designs, builds
+              and ships the platforms in this portfolio himself — Next.js front
+              ends, Firebase back ends, and the AI workflows that keep them
+              maintained.
+            </p>
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300/90 sm:text-base">
+              No account managers, no hand-offs. You talk directly to the person
+              writing the code.
+            </p>
+            <Link
+              href="/inquire"
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-cyan-300/60 bg-sky-500/20 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-sky-500/35"
+            >
+              <span>Talk to the Founder</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          6. DIRECT INQUIRY BANNER
          ===================================================================== */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="nordic-card relative overflow-hidden border-cyan-300/35 bg-gradient-to-br from-[#0B192C]/95 via-[#071527]/95 to-[#050B14] p-7 sm:p-12 shadow-ice-md">
@@ -399,7 +450,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
               <Link
                 href="/inquire"
                 className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-cyan-300 bg-gradient-to-r from-sky-500/35 to-cyan-400/30 px-7 py-3.5 text-sm font-semibold text-white shadow-ice-md transition-all hover:shadow-ice-lg"
@@ -412,6 +463,12 @@ export default function HomePage() {
                 className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-sky-400/25 bg-[#050B14]/80 px-6 py-3.5 text-sm font-medium text-slate-200 transition-colors hover:border-cyan-300/50 hover:text-white"
               >
                 <span>Review AI Architectures</span>
+              </Link>
+              <Link
+                href="/store"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-sky-400/25 bg-[#050B14]/80 px-6 py-3.5 text-sm font-medium text-slate-200 transition-colors hover:border-cyan-300/50 hover:text-white"
+              >
+                <span>Shop Hardware &amp; Services</span>
               </Link>
             </div>
           </div>

@@ -68,7 +68,15 @@ export default function StorePage() {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+
+    // Freeze the page behind the dialog so only the modal body scrolls
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [selectedProduct]);
 
   // Checkout state
@@ -359,6 +367,31 @@ export default function StorePage() {
         </div>
       </div>
 
+      {/* Fulfilment & purchase terms — removes the price-is-a-risk problem */}
+      <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "Leverans", value: "1–3 dagar från svenskt lager" },
+          { label: "Moms", value: "25% — växla exkl./inkl. ovan" },
+          { label: "Retur", value: "14 dagars ångerrätt på lagerförda varor" },
+          { label: "Support", value: "hello@hatake.it · svar inom 1 arbetsdag" },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="flex items-start gap-2.5 rounded-xl border border-sky-400/15 bg-[#050B14]/70 px-3.5 py-3"
+          >
+            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-300" />
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                {item.label}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-200">
+                {item.value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Search + Sort + Category Filter Strip */}
       <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -439,12 +472,12 @@ export default function StorePage() {
             >
               <div>
                 {product.imageUrl ? (
-                  <div className="mb-4 aspect-[16/9] w-full overflow-hidden rounded-xl border border-sky-400/20 bg-[#050B14]">
+                  <div className="mb-4 aspect-[4/3] w-full overflow-hidden rounded-xl border border-sky-400/20 bg-[#050B14] p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                      className="h-full w-full object-contain transition-transform duration-500 hover:scale-[1.03]"
                     />
                   </div>
                 ) : null}
@@ -559,29 +592,37 @@ export default function StorePage() {
       {/* Product Detail Modal */}
       <AnimatePresence>
         {selectedProduct ? (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedProduct(null)}
-              className="fixed inset-0 z-50 bg-[#050B14]/80 backdrop-blur-sm"
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedProduct(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[#050B14]/85 backdrop-blur-sm"
             />
             <motion.div
               role="dialog"
               aria-modal="true"
-              initial={{ y: "100%", opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: "100%", opacity: 0 }}
+              aria-labelledby="store-product-title"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ type: "spring", damping: 30, stiffness: 320 }}
               onClick={(e) => e.stopPropagation()}
-              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-3xl border border-cyan-300/40 bg-[#081526]/98 p-6 shadow-ice-lg backdrop-blur-2xl sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:p-8"
+              className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-cyan-300/40 bg-[#081526]/98 p-5 shadow-ice-lg backdrop-blur-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-7"
             >
               <div className="flex shrink-0 items-start justify-between gap-4 border-b border-sky-400/15 pb-4">
                 <div>
                   <span className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
                     {selectedProduct.category} {"//"} {selectedProduct.sku}
                   </span>
-                  <h3 className="mt-1 font-display text-2xl font-bold text-white">
+                  <h3
+                    id="store-product-title"
+                    className="mt-1 font-display text-2xl font-bold text-white"
+                  >
                     {selectedProduct.name}
                   </h3>
                 </div>
@@ -595,7 +636,8 @@ export default function StorePage() {
                 </button>
               </div>
 
-              <div className="mt-5 flex-1 overflow-y-auto pr-1 space-y-5">
+              {/* Only this region scrolls; the dialog itself stays put */}
+              <div className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1">
                 {(() => {
                   const gallery = Array.from(
                     new Set(
@@ -609,14 +651,14 @@ export default function StorePage() {
                   const activeSrc = gallery[activeImageIdx] || gallery[0];
                   return (
                     <div className="space-y-3">
-                      <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-sky-400/25 bg-[#050B14]">
+                      <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sky-400/25 bg-[#050B14] p-2 sm:aspect-[16/10]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={activeSrc}
                           alt={`${selectedProduct.name} image ${
                             activeImageIdx + 1
                           }`}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       </div>
                       {gallery.length > 1 ? (
@@ -626,7 +668,7 @@ export default function StorePage() {
                               key={gUrl}
                               type="button"
                               onClick={() => setActiveImageIdx(idx)}
-                              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border transition-all ${
+                              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border bg-[#050B14] p-1 transition-all ${
                                 activeImageIdx === idx
                                   ? "border-cyan-300 ring-2 ring-cyan-300/40"
                                   : "border-sky-400/20 opacity-70 hover:opacity-100"
@@ -636,7 +678,7 @@ export default function StorePage() {
                               <img
                                 src={gUrl}
                                 alt={`Thumbnail ${idx + 1}`}
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain"
                               />
                             </button>
                           ))}
@@ -701,7 +743,7 @@ export default function StorePage() {
                 </button>
               </div>
             </motion.div>
-          </>
+          </motion.div>
         ) : null}
       </AnimatePresence>
 

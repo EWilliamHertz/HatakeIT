@@ -175,7 +175,7 @@ export default function AdminPage() {
             <div className="relative h-14 w-14 overflow-hidden rounded-2xl border border-cyan-300/40 bg-[#050B14] shadow-ice-sm">
               <Image
                 src="/images/hatake-it-icon.png"
-                alt="Hatake IT Emblem"
+                alt="Hatake IT shield emblem"
                 fill
                 sizes="56px"
                 className="object-cover"

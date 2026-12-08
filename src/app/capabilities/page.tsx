@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   Box,
@@ -15,6 +15,8 @@ import {
   ArrowRight,
   Activity,
   CheckCircle2,
+  Play,
+  Maximize2,
 } from "lucide-react";
 import {
   CORE_CAPABILITIES,
@@ -22,18 +24,10 @@ import {
   type ArchitectureFlowNode,
 } from "@/data/capabilities";
 import { SectionEyebrow, RunicCircuitDivider } from "@/components/ui/RunicDecor";
-
-const CapabilityNodes3D = dynamic(
-  () => import("@/components/three/CapabilityNodes3D"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center font-mono text-xs text-sky-300">
-        Initializing 3D Constellation...
-      </div>
-    ),
-  }
-);
+import CapabilitiesTutorial, {
+  GLIMMERFALL_LESSONS,
+} from "@/components/capabilities/CapabilitiesTutorial";
+import { GLIMMERFALL_CARDS } from "@/data/glimmerfall-cards";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "3d-animations": Box,
@@ -52,6 +46,7 @@ export default function CapabilitiesPage() {
   const [activeFlowNode, setActiveFlowNode] = useState<ArchitectureFlowNode>(
     ARCHITECTURE_TOPOLOGY[0]
   );
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const selectedCap =
     CORE_CAPABILITIES.find((c) => c.id === selectedCapId) ||
@@ -75,23 +70,114 @@ export default function CapabilitiesPage() {
             3D Animations, Firebase, Vercel, Neon DB, GitHub, Antigravity, and
             Carbon
           </span>{" "}
-          into fault-tolerant, edge-native systems.
+          into fault-tolerant, edge-native systems. Every layer below is meant to
+          be touched, not just read — and yes, we can make anything interactive,
+          this page included.
         </p>
+        <button
+          type="button"
+          onClick={() => setTutorialOpen(true)}
+          className="mt-2 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#F2A900]/60 bg-[#F2A900]/15 px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F2C24A] transition-all hover:bg-[#F2A900]/25 hover:text-white"
+        >
+          <Play className="h-4 w-4" />
+          Start GlimmerFall intro course · {GLIMMERFALL_LESSONS.length} lessons
+        </button>
       </div>
 
       {/* =====================================================================
           1. INTERACTIVE 3D CAPABILITY CONSTELLATION + INSPECTOR
          ===================================================================== */}
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* 3D Orbital Constellation */}
-        <div className="nordic-card relative h-[340px] sm:h-[420px] lg:col-span-6 overflow-hidden">
-          <div className="absolute top-3.5 left-4 z-10 rounded-full border border-sky-400/25 bg-[#050B14]/85 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-cyan-300 backdrop-blur-md">
-            Tap any 3D Node to Inspect Pillar
-          </div>
-          <CapabilityNodes3D
-            selectedId={selectedCapId}
-            onSelect={setSelectedCapId}
+        {/* GlimmerFall introductory course teaser */}
+        <div className="nordic-card relative flex flex-col overflow-hidden p-5 sm:p-6 lg:col-span-6">
+          <div
+            className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#F2A900]/15 blur-3xl"
+            aria-hidden="true"
           />
+
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
+            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2C24A]">
+              <Sparkles className="h-3.5 w-3.5" />
+              GlimmerFall TCG // Introductory Course
+            </p>
+            <span className="rounded-full border border-[#F2A900]/40 bg-[#F2A900]/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider text-[#F2C24A]">
+              Free · {GLIMMERFALL_LESSONS.length} lessons · 2 min
+            </span>
+          </div>
+
+          <div className="relative z-10 mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="relative mx-auto h-[172px] w-[121px] shrink-0 sm:mx-0">
+              <div className="absolute inset-0 -rotate-[9deg] overflow-hidden rounded-xl border border-white/10 opacity-70">
+                <Image
+                  src={GLIMMERFALL_CARDS[3].art}
+                  alt=""
+                  fill
+                  sizes="130px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="absolute inset-0 rotate-[4deg] overflow-hidden rounded-xl border border-[#F2A900]/55 shadow-[0_0_28px_rgba(242,169,0,0.28)]">
+                <Image
+                  src={GLIMMERFALL_CARDS[2].art}
+                  alt="GlimmerFall hyper rare trading card"
+                  fill
+                  sizes="130px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                Learn the Interactive Stack.
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+                The intro course we ship with every build: read the deck, deploy
+                the seven pillars, trace a live request, then inspect a card
+                full-screen. Nothing here is a static screenshot — every lesson
+                is something you actually touch.
+              </p>
+            </div>
+          </div>
+
+          <ul className="relative z-10 mt-5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {GLIMMERFALL_LESSONS.map((lesson, i) => (
+              <li
+                key={lesson.title}
+                className="flex items-center gap-2 rounded-lg border border-sky-400/15 bg-[#050B14]/70 px-2.5 py-1.5"
+              >
+                <span className="font-mono text-[9px] text-[#F2A900]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="truncate text-[11px] text-slate-300">
+                  {lesson.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="relative z-10 mt-auto pt-5">
+            <button
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="group flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-[#F2A900]/55 bg-gradient-to-r from-[#F2A900]/25 via-[#00BFFF]/10 to-transparent px-3.5 py-3 text-left transition-colors hover:border-[#F2A900] hover:from-[#F2A900]/35"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F2A900] text-black">
+                  <Play className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-display text-sm font-bold text-white">
+                    Start the 2-minute tutorial
+                  </span>
+                  <span className="block font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+                    Lesson 1 of {GLIMMERFALL_LESSONS.length} · fullscreen on mobile &amp; tablet
+                  </span>
+                </span>
+              </span>
+              <Maximize2 className="h-4 w-4 shrink-0 text-[#F2C24A] transition-transform group-hover:scale-110" />
+            </button>
+          </div>
         </div>
 
         {/* Selected Capability Deep-Dive Card */}
@@ -323,6 +409,12 @@ export default function CapabilitiesPage() {
           </motion.div>
         </div>
       </section>
+
+      <CapabilitiesTutorial
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        onSelectPillar={setSelectedCapId}
+      />
     </div>
   );
 }

@@ -67,6 +67,15 @@ export const storeProducts = pgTable("store_products", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const gameScores = pgTable("blockfall_scores", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  score: integer("score").notNull(),
+  lines: integer("lines").notNull(),
+  level: integer("level").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const storeOrders = pgTable("store_orders", {
   id: serial("id").primaryKey(),
   orderNumber: text("order_number").notNull().unique(),
@@ -87,3 +96,4 @@ export type DbFeedback = typeof feedback.$inferSelect;
 export type DbPortfolioProject = typeof portfolioProjects.$inferSelect;
 export type DbStoreProduct = typeof storeProducts.$inferSelect;
 export type DbStoreOrder = typeof storeOrders.$inferSelect;
+export type DbGameScore = typeof gameScores.$inferSelect;

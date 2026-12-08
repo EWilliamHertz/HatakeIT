@@ -27,11 +27,13 @@
       "**/.*",
       "**/node_modules/**"
     ],
-    "redirects": [
+"rewrites": [
       {
-        "source": "/:path*",
-        "destination": "https://hatakeit-web--hatakeit.europe-west4.hosted.app/:path*",
-        "type": 301
+        "source": "**",
+        "run": {
+          "serviceId": "hatakeit-web",
+          "region": "europe-west4"
+        }
       }
     ]
   },

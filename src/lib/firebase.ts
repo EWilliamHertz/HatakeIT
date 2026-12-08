@@ -12,14 +12,18 @@ import {
   getFirestore,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   addDoc,
   updateDoc,
   deleteDoc,
   collection,
   query,
+  where,
+  limit,
   orderBy,
   onSnapshot,
+  getCountFromServer,
   serverTimestamp,
   type Firestore,
   type Unsubscribe,
@@ -450,6 +454,85 @@ export async function createFirestoreStoreOrder(
     updatedAt: serverTimestamp(),
   });
   return docRef.id;
+}
+
+// ============================================================================
+// Nordic Blockfall Leaderboard (public read, validated create-only writes)
+// ============================================================================
+
+export interface BlockfallScoreEntry {
+  name: string;
+  score: number;
+  lines: number;
+  level: number;
+  createdAt: string;
+}
+
+export interface BlockfallLeaderboard {
+  entries: BlockfallScoreEntry[];
+  total: number;
+}
+
+const BLOCKFALL_COLLECTION = "blockfall_scores";
+
+function mapScoreDoc(raw: Record<string, unknown>): BlockfallScoreEntry {
+  const createdAt = raw.createdAt as { toDate?: () => Date } | undefined;
+  return {
+    name: String(raw.name ?? "Anonymous").slice(0, 20),
+    score: Math.max(0, Math.round(Number(raw.score) || 0)),
+    lines: Math.max(0, Math.round(Number(raw.lines) || 0)),
+    level: Math.max(1, Math.round(Number(raw.level) || 1)),
+    createdAt:
+      createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
+  };
+}
+
+export async function fetchBlockfallLeaderboard(
+  limitCount = 10
+): Promise<BlockfallLeaderboard> {
+  const scores = collection(db, BLOCKFALL_COLLECTION);
+  const [top, total] = await Promise.all([
+    getDocs(query(scores, orderBy("score", "desc"), limit(limitCount))),
+    getCountFromServer(scores),
+  ]);
+  return {
+    entries: top.docs.map((snap) =>
+      mapScoreDoc(snap.data() as Record<string, unknown>)
+    ),
+    total: total.data().count,
+  };
+}
+
+export async function submitBlockfallScore(input: {
+  name: string;
+  score: number;
+  lines: number;
+  level: number;
+}): Promise<BlockfallLeaderboard & { rank: number }> {
+  const scores = collection(db, BLOCKFALL_COLLECTION);
+  const payload = {
+    name: input.name.trim().slice(0, 20) || "Anonymous",
+    score: Math.max(1, Math.min(10_000_000, Math.round(input.score))),
+    lines: Math.max(0, Math.min(100_000, Math.round(input.lines))),
+    level: Math.max(1, Math.min(1_000, Math.round(input.level))),
+    createdAt: serverTimestamp(),
+  };
+
+  await addDoc(scores, payload);
+
+  const [top, total, above] = await Promise.all([
+    getDocs(query(scores, orderBy("score", "desc"), limit(10))),
+    getCountFromServer(scores),
+    getCountFromServer(query(scores, where("score", ">", payload.score))),
+  ]);
+
+  return {
+    entries: top.docs.map((snap) =>
+      mapScoreDoc(snap.data() as Record<string, unknown>)
+    ),
+    total: total.data().count,
+    rank: above.data().count + 1,
+  };
 }
 
 export async function updateFirestoreStoreOrderStatus(

@@ -229,7 +229,7 @@ STRICT OPERATING RULES:
     shortTitle: "Custom RAG & pgvector",
     tagline: "Zero-hallucination company assistants backed by pgvector on Neon DB",
     summary:
-      "Vector databases (pgvector on Neon DB) connected to frontier LLMs for zero-hallucination internal assistants, technical manual search, and citation-locked Q&A.",
+      "Vector databases (pgvector on Neon DB) connected to frontier LLMs for citation-grounded internal assistants, technical manual search, and citation-locked Q&A.",
     stackBadges: ["Neon DB", "pgvector", "Carbon", "Next.js", "Firebase"],
     latencyMetric: "Sub-15ms HNSW Vector Recall",
     roiMetric: "100% Source-Cited Answers",

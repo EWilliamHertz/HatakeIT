@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     description:
       "Nordic Precision. Autonomous AI & Full-Stack Web Engineering.",
     type: "website",
-    images: ["/images/hatake-it-logo.png"],
+    images: ["/images/hatake-it-logo.jpg"],
   },
 };
 

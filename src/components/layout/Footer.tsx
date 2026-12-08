@@ -33,7 +33,7 @@ export function Footer() {
               <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-sky-400/30 bg-[#050B14]">
                 <Image
                   src="/images/hatake-it-icon.png"
-                  alt="Hatake IT Emblem"
+                  alt="Hatake IT shield emblem"
                   fill
                   sizes="40px"
                   className="object-cover"
@@ -51,7 +51,7 @@ export function Footer() {
             <p className="max-w-md text-sm leading-relaxed text-slate-400">
               An anonymous Nordic software engineering and autonomous AI studio.
               Architecting resilient full-stack platforms, 60fps spatial WebGL
-              interfaces, and zero-hallucination agentic systems.
+              interfaces, and source-attributed agentic systems.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {STACK_TAGS.map((tag) => (

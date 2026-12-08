@@ -210,7 +210,7 @@ export const ARCHITECTURE_TOPOLOGY: ArchitectureFlowNode[] = [
     tech: "Neon DB • Drizzle ORM",
     tier: "data",
     summary:
-      "Type-safe relational storage combined with HNSW vector embeddings for zero-hallucination semantic search and instant database branching.",
+      "Type-safe relational storage combined with HNSW vector embeddings for source-attributed semantic search and instant database branching.",
     latencyBadge: "Sub-10ms HNSW lookup",
     connections: [],
   },

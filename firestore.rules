@@ -85,6 +85,15 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable)
 //   - updatedAt: timestamp (required)
 //
+// Collection: blockfall_scores
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required, 1..20 chars) - Player display name
+//   - score: int (required, 1..10000000) - Final run score
+//   - lines: int (required, 0..100000) - Cleared rows
+//   - level: int (required, 1..1000) - Reached level
+//   - createdAt: timestamp (required, immutable) - Submission timestamp
+//
 // Collection: store_orders
 // Document ID: auto-generated
 // Fields:
@@ -535,6 +544,26 @@ service cloud.firestore {
         ]) &&
         isRecent(request.resource.data.updatedAt);
       allow delete: if isAdmin();
+    }
+
+    // Nordic Blockfall Leaderboard — public top-10 read, validated create-only writes
+    match /blockfall_scores/{scoreId} {
+      allow read: if true;
+      allow create: if hasOnlyAllowedFields(['name', 'score', 'lines', 'level', 'createdAt']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 1 &&
+        request.resource.data.name.size() <= 20 &&
+        request.resource.data.score is int &&
+        request.resource.data.score >= 1 &&
+        request.resource.data.score <= 10000000 &&
+        request.resource.data.lines is int &&
+        request.resource.data.lines >= 0 &&
+        request.resource.data.lines <= 100000 &&
+        request.resource.data.level is int &&
+        request.resource.data.level >= 1 &&
+        request.resource.data.level <= 1000 &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // Default Deny Catch-All

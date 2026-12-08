@@ -68,7 +68,7 @@ export function Navbar() {
             <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-sky-400/30 bg-[#050B14] shadow-ice-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-cyan-300/60">
               <Image
                 src="/images/hatake-it-icon.png"
-                alt="Hatake IT Nordic Circuit Emblem"
+                alt="Hatake IT shield emblem"
                 fill
                 sizes="40px"
                 className="object-cover"
@@ -170,7 +170,7 @@ export function Navbar() {
                     <div className="relative h-9 w-9 overflow-hidden rounded-lg border border-sky-400/30">
                       <Image
                         src="/images/hatake-it-icon.png"
-                        alt="Hatake IT"
+                        alt="Hatake IT shield emblem"
                         fill
                         sizes="36px"
                         className="object-cover"
