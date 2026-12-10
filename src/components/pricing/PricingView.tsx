@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -20,7 +20,7 @@ import { RunicCircuitDivider, SectionEyebrow } from "@/components/ui/RunicDecor"
 import { TiltCard } from "@/components/ui/TiltCard";
 import PricingShards from "@/components/three/PricingShards";
 import { PRICING_COPY } from "@/i18n/pricing";
-import { HTML_LANG, localizedPath, type Locale } from "@/i18n/locales";
+import { localizedPath, type Locale } from "@/i18n/locales";
 import {
   CARE_PLANS,
   HARDWARE_PLAN_IDS,
@@ -69,14 +69,6 @@ export function PricingView({ locale }: { locale: Locale }) {
   const storeHref = localizedPath("/store", locale);
   const inquireHref = localizedPath("/inquire", locale);
   const capabilitiesHref = localizedPath("/capabilities", locale);
-
-  useEffect(() => {
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = HTML_LANG[locale];
-    return () => {
-      document.documentElement.lang = previous;
-    };
-  }, [locale]);
 
   return (
     <div className="relative overflow-hidden">

@@ -175,28 +175,22 @@ export function Footer() {
             {legalLine.length > 0 ? (
               <p className="mt-1.5 font-mono text-[11px] leading-relaxed text-slate-500">
                 {legalLine.join(" · ")}
-                {" · "}
-                <a
-                  href="mailto:hello@hatake.it"
-                  className="text-slate-400 underline decoration-slate-600 underline-offset-2 hover:text-cyan-300"
-                >
-                  hello@hatake.it
-                </a>
               </p>
-            ) : (
-              <p className="mt-1.5 font-mono text-[11px] text-slate-500">
-                <a
-                  href="mailto:hello@hatake.it"
-                  className="text-slate-400 underline decoration-slate-600 underline-offset-2 hover:text-cyan-300"
-                >
-                  hello@hatake.it
-                </a>
-                {" · "}
-                <Link href="/privacy" className="hover:text-cyan-300">
-                  {copy.privacy}
-                </Link>
-              </p>
-            )}
+            ) : null}
+            {/* Kept outside the legal block: the privacy route must stay
+                reachable whether or not company details are configured. */}
+            <p className="mt-1.5 font-mono text-[11px] text-slate-500">
+              <a
+                href="mailto:hello@hatake.it"
+                className="text-slate-400 underline decoration-slate-600 underline-offset-2 hover:text-cyan-300"
+              >
+                hello@hatake.it
+              </a>
+              {" · "}
+              <Link href="/privacy" className="hover:text-cyan-300">
+                {copy.privacy}
+              </Link>
+            </p>
           </div>
           <div className="flex flex-col items-center gap-2.5 sm:items-end">
             {/* The only entry point to /board on the whole site. */}

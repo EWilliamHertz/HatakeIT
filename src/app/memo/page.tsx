@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Founder Voice Memo",
   description:
     "Five recorded parts from Ernst-William Hertz, founder of Hatake IT — childhood, the years he does not romanticise, recovery, and what the studio is building now.",
+  alternates: { canonical: "/memo" },
 };
 
 export default function FounderMemoPage() {

@@ -10,6 +10,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MemoProvider } from "@/components/ui/FounderMemo";
+import { LocaleHtmlLang } from "@/components/layout/LocaleHtmlLang";
 import { ORGANIZATION_SCHEMA, metadata as siteMetadata, viewport as siteViewport } from "@/lib/seo";
 
 export const viewport: Viewport = siteViewport;
@@ -28,10 +29,19 @@ export default function RootLayout({
           // Structured data is static and authored above — no user input.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_SCHEMA) }}
         />
+        <LocaleHtmlLang />
         <MemoProvider>
           <div className="relative flex min-h-dvh flex-col nordic-grid-bg">
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:border focus:border-cyan-300/60 focus:bg-[#0B192C] focus:px-4 focus:py-2.5 focus:font-mono focus:text-xs focus:text-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
+            >
+              Skip to content
+            </a>
             <Navbar />
-            <main className="flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+              {children}
+            </main>
             <Footer />
           </div>
         </MemoProvider>

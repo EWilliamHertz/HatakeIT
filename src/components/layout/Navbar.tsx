@@ -194,7 +194,7 @@ export function Navbar() {
               className="hidden md:flex"
             />
             <Link
-              href="/inquire"
+              href={localizedPath("/inquire", locale)}
               className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-cyan-300/45 bg-gradient-to-r from-sky-500/20 to-cyan-400/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-100 shadow-ice-sm transition-all hover:border-cyan-300 hover:from-sky-500/35 hover:to-cyan-400/30"
             >
               <span>{copy.cta}</span>

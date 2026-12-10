@@ -26,7 +26,7 @@ import GlimmerfallCardRail from "@/components/ui/GlimmerfallCardRail";
 import { FounderMemo } from "@/components/ui/FounderMemo";
 import CapabilitiesTutorial from "@/components/capabilities/CapabilitiesTutorial";
 import { HOME_COPY } from "@/i18n/home";
-import { HTML_LANG, type Locale } from "@/i18n/locales";
+import { type Locale } from "@/i18n/locales";
 
 const CAPABILITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   firebase: ShieldCheck,
@@ -52,15 +52,6 @@ export function HomeView({ locale }: { locale: Locale }) {
   const [founderPhotoOpen, setFounderPhotoOpen] = useState(false);
   const [brandLogoOpen, setBrandLogoOpen] = useState(false);
   const featuredProjects = INITIAL_PORTFOLIO_PROJECTS.filter((p) => p.featured).slice(0, 3);
-
-  // Localised routes share one root layout, so <html lang> is corrected here.
-  useEffect(() => {
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = HTML_LANG[locale];
-    return () => {
-      document.documentElement.lang = previous;
-    };
-  }, [locale]);
 
   useEffect(() => {
     if (!founderPhotoOpen) return;
