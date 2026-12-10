@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -29,6 +30,12 @@ import CapabilitiesTutorial, {
 import { GLIMMERFALL_CARDS } from "@/data/glimmerfall-cards";
 import { CAPABILITIES_COPY } from "@/i18n/capabilities";
 import type { Locale } from "@/i18n/locales";
+
+// three.js is heavy, so the WebGL core only loads when this page renders it.
+const NordicCircuitCore = dynamic(
+  () => import("@/components/three/NordicCircuitCore"),
+  { ssr: false, loading: () => <div className="h-full w-full" /> }
+);
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   firebase: ShieldCheck,
@@ -65,7 +72,8 @@ export function CapabilitiesView({ locale }: { locale: Locale }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       {/* Header */}
-      <div className="max-w-3xl space-y-4">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="max-w-3xl space-y-4">
         <SectionEyebrow tag={copy.eyebrowTag} code={copy.eyebrowCode} />
         <h1 className="font-display text-3xl font-bold sm:text-5xl metallic-heading">
           {copy.title}
@@ -82,7 +90,25 @@ export function CapabilitiesView({ locale }: { locale: Locale }) {
         >
           <Play className="h-4 w-4" />
           {copy.tutorialCta}
-        </button>
+          </button>
+        </div>
+
+        {/* Interactive 3D system core — pointer and scroll parallax, SVG fallback */}
+        <div className="nordic-card relative h-[240px] w-full overflow-hidden border-cyan-300/25 sm:h-[280px] lg:h-[340px]">
+          <div className="absolute inset-0">
+            <NordicCircuitCore />
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-wrap gap-1.5 bg-gradient-to-t from-[#050B14] via-[#050B14]/80 to-transparent p-3 pt-10">
+            {CORE_CAPABILITIES.map((cap) => (
+              <span
+                key={cap.id}
+                className="rounded border border-sky-400/25 bg-[#050B14]/85 px-2 py-0.5 font-mono text-[10px] text-sky-200"
+              >
+                {cap.name}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* =====================================================================

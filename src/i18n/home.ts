@@ -39,6 +39,14 @@ export interface HomeCopy {
     specs: string;
     note: string;
   };
+  process: {
+    tag: string;
+    code: string;
+    title: string;
+    body: string;
+    cta: string;
+    steps: { title: string; body: string; meta: string }[];
+  };
   network: {
     tag: string;
     code: string;
@@ -69,6 +77,7 @@ export interface HomeCopy {
     body: string;
     cta: string;
     storeLink: string;
+    pricingLink: string;
     aiLink: string;
     mail: string;
   };
@@ -149,6 +158,35 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       specs: "Specs →",
       note: "",
     },
+    process: {
+      tag: "Engagement Model",
+      code: "04 STEPS // NO HAND-OFFS",
+      title: "From brief to production in four steps.",
+      body: "No discovery workshops with twelve stakeholders. One written scope, one engineer, one launch date — and you can read the rate card before you send anything.",
+      cta: "See fixed-scope pricing",
+      steps: [
+        {
+          title: "Send the brief",
+          body: "One paragraph is enough: what it must do, who it is for, and when you need it live. Anything confidential stays between us.",
+          meta: "Same day",
+        },
+        {
+          title: "Written scope",
+          body: "You get a fixed price, the architecture, and the exact list of what is included — in writing, within one business day.",
+          meta: "1 business day",
+        },
+        {
+          title: "Build in the open",
+          body: "Weekly preview links and real commits instead of status meetings. You watch the product grow and can redirect early.",
+          meta: "2–6 weeks",
+        },
+        {
+          title: "Launch & maintain",
+          body: "Domain, hosting, analytics, monitoring and backups are handled. Later changes are quoted as fixed-price store items.",
+          meta: "Ongoing",
+        },
+      ],
+    },
     network: {
       tag: "Network & Sourcing",
       code: "HUNDREDS OF CONTACTS // 35+ IN CHINA",
@@ -190,6 +228,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       body: "Send a brief and you get a written technical scoping outline from Ernst-William — the person who writes the code — within one business day.",
       cta: "Start a project",
       storeLink: "See fixed-scope pricing →",
+      pricingLink: "Full rate card →",
       aiLink: "AI architectures →",
       mail: "hello@hatake.it",
     },
@@ -269,6 +308,35 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       specs: "Detaljer →",
       note: "Fallbeskrivningarna är skrivna på engelska.",
     },
+    process: {
+      tag: "Så arbetar vi",
+      code: "04 STEG // INGA ÖVERLÄMNINGAR",
+      title: "Från brief till produktion i fyra steg.",
+      body: "Inga workshoprundor med tolv intressenter. En skriftlig avgränsning, en ingenjör, ett lanseringsdatum — och du kan läsa prislistan innan du skickar något.",
+      cta: "Se fastpriserna",
+      steps: [
+        {
+          title: "Skicka briefen",
+          body: "Ett stycke räcker: vad den ska göra, för vem, och när den ska vara live. Allt konfidentiellt stannar mellan oss.",
+          meta: "Samma dag",
+        },
+        {
+          title: "Skriftlig avgränsning",
+          body: "Du får fast pris, arkitektur och exakt vad som ingår — skriftligt inom en arbetsdag.",
+          meta: "1 arbetsdag",
+        },
+        {
+          title: "Byggt öppet",
+          body: "Veckovisa förhandsversioner och riktiga commits i stället för statusmöten. Du ser produkten växa och kan styra om tidigt.",
+          meta: "2–6 veckor",
+        },
+        {
+          title: "Lansering & drift",
+          body: "Domän, hosting, analys, övervakning och backuper sköts. Senare ändringar offereras som fastprisartiklar i butiken.",
+          meta: "Löpande",
+        },
+      ],
+    },
     network: {
       tag: "Nätverk & inköp",
       code: "HUNDRATALS KONTAKTER // 35+ I KINA",
@@ -310,6 +378,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       body: "Skicka en brief och du får en skriftlig teknisk avgränsning från Ernst-William — personen som skriver koden — inom en arbetsdag.",
       cta: "Starta ett projekt",
       storeLink: "Se fastpris →",
+      pricingLink: "Hela prislistan →",
       aiLink: "AI-arkitekturer →",
       mail: "hello@hatake.it",
     },
@@ -388,6 +457,35 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       specs: "详情 →",
       note: "案例说明以英文撰写。",
     },
+    process: {
+      tag: "合作流程",
+      code: "四步 // 无转手",
+      title: "从需求到上线，只需四步。",
+      body: "没有十二个利益相关方的需求研讨会。一份书面范围、一位工程师、一个上线日期——而且你在提交任何东西之前就能看到价目表。",
+      cta: "查看固定范围报价",
+      steps: [
+        {
+          title: "提交需求",
+          body: "一段话就够了：它要做什么、为谁而做、什么时候需要上线。任何保密信息只留在我们之间。",
+          meta: "当天",
+        },
+        {
+          title: "书面范围",
+          body: "一个工作日内，你会收到书面固定价格、架构方案，以及明确列出包含内容的清单。",
+          meta: "1 个工作日",
+        },
+        {
+          title: "公开构建",
+          body: "每周预览链接和真实的提交记录，而不是状态会议。你看着产品成长，并能及早调整方向。",
+          meta: "2–6 周",
+        },
+        {
+          title: "上线与维护",
+          body: "域名、托管、分析、监控与备份全部由我处理。后续改动按固定价格作为商店项目报价。",
+          meta: "长期",
+        },
+      ],
+    },
     network: {
       tag: "网络与采购",
       code: "数百位商业伙伴 // 中国 35 位以上",
@@ -429,6 +527,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       body: "提交需求简报，一个工作日内你会收到 Ernst-William——也就是写代码的人——给出的书面技术方案与范围界定。",
       cta: "启动项目",
       storeLink: "查看固定范围报价 →",
+      pricingLink: "完整价目表 →",
       aiLink: "AI 架构 →",
       mail: "hello@hatake.it",
     },

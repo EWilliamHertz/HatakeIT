@@ -492,6 +492,65 @@ export function HomeView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
+      {/* 3.5 Engagement process — how a project actually runs */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl space-y-3">
+            <SectionEyebrow tag={copy.process.tag} code={copy.process.code} />
+            <h2 className="font-display text-2xl font-bold sm:text-4xl metallic-heading">
+              {copy.process.title}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-300/85 sm:text-base">
+              {copy.process.body}
+            </p>
+          </div>
+          <Link
+            href="/pricing"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-sky-400/30 bg-[#0B192C]/80 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-cyan-200 transition-all hover:border-cyan-300 hover:text-white"
+          >
+            <span>{copy.process.cta}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {copy.process.steps.map((step, index) => (
+            <motion.li
+              key={step.title}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.08 }}
+              className="nordic-card nordic-card-hover metallic-sheen relative flex flex-col p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="font-display text-2xl font-bold text-cyan-300/80"
+                  aria-hidden="true"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="rounded-full border border-sky-400/25 bg-[#050B14]/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-slate-300">
+                  {step.meta}
+                </span>
+              </div>
+
+              <h3 className="mt-4 font-display text-lg font-bold text-white">
+                {step.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300/85">{step.body}</p>
+
+              {index < copy.process.steps.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-[9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 border-r border-t border-cyan-300/40 bg-[#0B192C] lg:block"
+                />
+              ) : null}
+            </motion.li>
+          ))}
+        </ol>
+      </section>
+
       {/* 4. Network & sourcing — the personal, non-software advantage */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="nordic-card metallic-sheen relative overflow-hidden border-[#F2A900]/30 bg-gradient-to-br from-[#0B192C]/95 via-[#0A1424]/95 to-[#050B14] p-6 sm:p-9">
@@ -717,6 +776,9 @@ export function HomeView({ locale }: { locale: Locale }) {
               <div className="flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[11px] text-slate-400">
                 <Link href="/store" className="hover:text-cyan-300">
                   {copy.inquiry.storeLink}
+                </Link>
+                <Link href="/pricing" className="hover:text-cyan-300">
+                  {copy.inquiry.pricingLink}
                 </Link>
                 <Link href="/ai-solutions" className="hover:text-cyan-300">
                   {copy.inquiry.aiLink}
