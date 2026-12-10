@@ -17,6 +17,7 @@ import {
   ImageUploadField,
   uploadOrCompressImage,
 } from "@/components/admin/ImageUploadField";
+import { ProductGalleryField } from "@/components/admin/ProductGalleryField";
 import {
   INITIAL_STORE_PRODUCTS,
   formatSek,
@@ -48,14 +49,15 @@ const STOCK_OPTIONS: StockStatus[] = [
 ];
 
 export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
-  const [products, setProducts] = useState<StoreProduct[]>(
-    INITIAL_STORE_PRODUCTS
-  );
+  const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [statusBanner, setStatusBanner] = useState("");
   const [quickPrices, setQuickPrices] = useState<Record<string, string>>({});
+  const [confirmDeleteSlug, setConfirmDeleteSlug] = useState<string | null>(
+    null
+  );
 
   // Form Fields
   const [name, setName] = useState("");
@@ -70,6 +72,7 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
   const [deliveryTime, setDeliveryTime] = useState("Instant Digital Delivery");
   const [badge, setBadge] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [summary, setSummary] = useState("");
   const [featuresText, setFeaturesText] = useState(
     "Full Next.js + TypeScript source\nCloud Firestore & Neon DB ready\nVercel Edge deployment guide"
@@ -87,7 +90,8 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
     fetch("/api/store")
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.items) && data.items.length > 0) {
+        if (Array.isArray(data.items)) {
+          // Keep an empty catalogue empty after deletions.
           setProducts(data.items);
         }
       })
@@ -116,6 +120,10 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
             map.set(item.slug || item.id, {
               ...item,
               slug: item.slug || item.id,
+              galleryUrls:
+                Array.isArray(item.galleryUrls) && item.galleryUrls.length
+                  ? item.galleryUrls
+                  : map.get(item.slug || item.id)?.galleryUrls,
               compareAtPriceSek:
                 item.compareAtPriceSek && item.compareAtPriceSek > 0
                   ? item.compareAtPriceSek
@@ -130,6 +138,7 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
   }, [firebaseUid]);
 
   function loadProductToEdit(p: StoreProduct) {
+    setConfirmDeleteSlug(null);
     setEditingSlug(p.slug);
     setName(p.name);
     setSku(p.sku);
@@ -141,6 +150,13 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
     setDeliveryTime(p.deliveryTime);
     setBadge(p.badge);
     setImageUrl(p.imageUrl || "");
+    setGalleryUrls(
+      Array.from(
+        new Set(
+          [...(p.galleryUrls || []), p.imageUrl || ""].filter(Boolean)
+        )
+      )
+    );
     setSummary(p.summary);
     setFeaturesText(p.features.join("\n"));
     setFeatured(p.featured);
@@ -159,6 +175,7 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
     setDeliveryTime("Instant Digital Delivery");
     setBadge("");
     setImageUrl("");
+    setGalleryUrls([]);
     setSummary("");
     setFeaturesText(
       "Full Next.js + TypeScript source\nCloud Firestore & Neon DB ready\nVercel Edge deployment guide"
@@ -233,6 +250,9 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
       deliveryTime: deliveryTime.trim() || "Instant Digital Delivery",
       badge: badge.trim(),
       imageUrl: imageUrl.trim(),
+      galleryUrls: Array.from(
+        new Set([...galleryUrls, imageUrl.trim()].filter(Boolean))
+      ).slice(0, 8),
       summary:
         summary.trim() || `${name.trim()} — Engineered by Hatake IT.`,
       features: features.length ? features : ["Engineered by Hatake IT"],
@@ -268,16 +288,33 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
   }
 
   async function handleDeleteProduct(slug: string, productName: string) {
+    setConfirmDeleteSlug(null);
     setProducts((prev) => prev.filter((p) => p.slug !== slug));
-    await Promise.allSettled([
+    const [apiResult] = await Promise.allSettled([
       fetch(`/api/store?slug=${encodeURIComponent(slug)}`, {
         method: "DELETE",
         headers: authHeaders(),
+      }).then(async (r) => {
+        if (!r.ok) {
+          const j = (await r.json().catch(() => ({}))) as { error?: string };
+          throw new Error(j.error || "Store delete failed.");
+        }
       }),
       firebaseUid
         ? deleteFirestoreDocument("store_products", slug)
         : Promise.resolve(),
     ]);
+
+    if (apiResult.status === "rejected") {
+      setStatusBanner(
+        `Could not fully remove [${productName}]: ${
+          apiResult.reason instanceof Error
+            ? apiResult.reason.message
+            : "store delete failed"
+        }`
+      );
+      return;
+    }
     setStatusBanner(`Removed [${productName}] from store catalog.`);
   }
 
@@ -298,6 +335,61 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
         ? updateFirestoreStoreOrderStatus(orderId, status)
         : Promise.resolve(),
     ]);
+  }
+
+  /**
+   * The catalogue the live site reads lives in Firestore, so a price change in
+   * code does not reach customers until it is pushed up. This writes every
+   * built-in product (prices, copy, the website audit) into Firestore once.
+   */
+  async function applyCatalogueDefaults() {
+    if (!firebaseUid) {
+      setStatusBanner(
+        "Sign in with Firebase (Google or email) to write the catalogue to Firestore."
+      );
+      return;
+    }
+    if (
+      !window.confirm(
+        "Write the current code defaults (prices, copy, the website audit) over every built-in product in Firestore? Any manual edits to those six products are replaced."
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    setStatusBanner("");
+    try {
+      for (const product of INITIAL_STORE_PRODUCTS) {
+        await upsertFirestoreStoreProduct({
+          id: product.slug,
+          slug: product.slug,
+          name: product.name,
+          sku: product.sku,
+          category: product.category,
+          priceSek: product.priceSek,
+          compareAtPriceSek: product.compareAtPriceSek,
+          billingType: product.billingType,
+          stockStatus: product.stockStatus,
+          deliveryTime: product.deliveryTime,
+          badge: product.badge,
+          imageUrl: product.imageUrl,
+          galleryUrls: product.galleryUrls,
+          summary: product.summary,
+          features: product.features,
+          featured: product.featured,
+          visible: product.visible,
+        });
+      }
+      setStatusBanner(
+        `Catalogue defaults applied to ${INITIAL_STORE_PRODUCTS.length} products. The public store now shows the new prices and the website audit.`
+      );
+    } catch (err) {
+      setStatusBanner(
+        err instanceof Error ? err.message : "Could not write the catalogue."
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -325,6 +417,15 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
               Cancel Edit
             </button>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => void applyCatalogueDefaults()}
+            disabled={saving}
+            className="rounded-xl border border-[#F2A900]/40 bg-[#F2A900]/10 px-3.5 py-1.5 font-mono text-xs text-[#F7DA8A] transition-colors hover:border-[#F2C24A] hover:text-white disabled:opacity-50"
+          >
+            Apply catalogue defaults
+          </button>
         </div>
 
         {statusBanner ? (
@@ -480,9 +581,16 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
 
         {/* Product Cover Photo Upload */}
         <ImageUploadField
-          label="Product Photo (Shown on /store cards & detail modal)"
+          label="Product Cover Photo (Shown on /store cards & detail modal)"
           value={imageUrl}
           onChange={setImageUrl}
+        />
+
+        <ProductGalleryField
+          value={galleryUrls}
+          onChange={setGalleryUrls}
+          cover={imageUrl.trim()}
+          onMakeCover={setImageUrl}
         />
 
         {/* Summary & Features */}
@@ -652,7 +760,7 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
                     )}
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-cyan-300/35 bg-sky-500/15 px-2.5 py-1 font-mono text-[11px] text-cyan-200 hover:bg-sky-500/30">
                       <ImagePlus className="h-3 w-3" />
                       <span>{prod.imageUrl ? "Change Photo" : "Add Photo"}</span>
@@ -701,14 +809,38 @@ export function StoreCmsTab({ firebaseUid }: { firebaseUid: string | null }) {
                       <Pencil className="h-3 w-3" />
                       Full Edit
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProduct(prod.slug, prod.name)}
-                      aria-label={`Delete ${prod.name}`}
-                      className="inline-flex items-center justify-center rounded-lg border border-rose-400/25 bg-[#050B14] p-1.5 text-rose-300 hover:border-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {confirmDeleteSlug === prod.slug ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleDeleteProduct(prod.slug, prod.name)
+                          }
+                          aria-label={`Confirm delete ${prod.name}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-400 bg-rose-500/25 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-rose-100 hover:bg-rose-500/40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteSlug(null)}
+                          className="inline-flex items-center rounded-lg border border-sky-400/25 bg-[#050B14] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:text-white"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteSlug(prod.slug)}
+                        aria-label={`Delete ${prod.name}`}
+                        title="Delete product"
+                        className="inline-flex items-center justify-center rounded-lg border border-rose-400/25 bg-[#050B14] p-1.5 text-rose-300 hover:border-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

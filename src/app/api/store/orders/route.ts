@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { storeOrders } from "@/db/schema";
 import type { StoreOrder, StoreOrderItem } from "@/data/store";
 import { readFallbackStore, writeFallbackStore } from "@/lib/server-store";
-import { isRequestAdminAuthorized } from "@/app/api/admin/verify/route";
+import { isRequestAdminAuthorized } from "@/lib/admin-auth";
 
 export async function GET(req: Request) {
   if (!isRequestAdminAuthorized(req)) {

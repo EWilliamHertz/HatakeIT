@@ -31,16 +31,17 @@ export default function AISolutionsPage() {
           code="ANTIGRAVITY + CARBON"
         />
         <h1 className="font-display text-3xl font-bold sm:text-5xl metallic-heading">
-          Autonomous AI Systems Engineered for Deterministic Production.
+          AI systems built to run in production — not in a demo.
         </h1>
         <p className="text-base leading-relaxed text-slate-300/90 sm:text-lg">
-          Hatake IT moves beyond fragile demo wrappers. Every AI solution pairs
-          frontier <span className="font-mono text-cyan-300">Carbon</span>{" "}
-          reasoning and <span className="font-mono text-cyan-300">Antigravity</span>{" "}
-          multi-agent orchestration with strict TypeScript contracts,{" "}
+          Every engagement starts with a written scope and a number we agree to
+          measure. The build pairs{" "}
+          <span className="font-mono text-cyan-300">Gemini</span> reasoning and{" "}
+          <span className="font-mono text-cyan-300">Antigravity</span>{" "}
+          orchestration with strict TypeScript contracts,{" "}
           <span className="font-mono text-cyan-300">Neon DB pgvector</span>{" "}
-          retrieval, and <span className="font-mono text-cyan-300">Firebase</span>{" "}
-          zero-trust guardrails.
+          retrieval and <span className="font-mono text-cyan-300">Firebase</span>{" "}
+          access control — then it is handed over with the source and the runbook.
         </p>
       </div>
 

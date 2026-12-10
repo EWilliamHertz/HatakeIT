@@ -1,0 +1,50 @@
+name: Capture portfolio covers
+
+on:
+  workflow_dispatch:
+    inputs:
+      gif:
+        description: "Also render one looping GIF per project"
+        type: boolean
+        default: false
+  schedule:
+    # Weekly refresh so covers never drift far from the live sites.
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Capture screenshots
+        run: |
+          if [ "${{ inputs.gif }}" = "true" ]; then
+            node scripts/capture-portfolio.mjs --gif
+          else
+            node scripts/capture-portfolio.mjs
+          fi
+
+      - name: Commit refreshed covers
+        run: |
+          git config user.name "hatakeit-capture"
+          git config user.email "hello@hatake.it"
+          git add public/images/portfolio src/data/portfolio-covers.ts
+          if git diff --cached --quiet; then
+            echo "No cover changes."
+          else
+            git commit -m "Refresh portfolio covers from live deployments"
+            git push
+          fi

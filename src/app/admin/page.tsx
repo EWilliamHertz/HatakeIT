@@ -14,6 +14,9 @@ import {
   ShieldCheck,
   KeyRound,
   Mail,
+  Calculator,
+  ClipboardList,
+  Tag,
 } from "lucide-react";
 import {
   auth,
@@ -27,9 +30,28 @@ import { AcademyTab } from "@/components/admin/AcademyTab";
 import { InboxTab } from "@/components/admin/InboxTab";
 import { PortfolioCmsTab } from "@/components/admin/PortfolioCmsTab";
 import { StoreCmsTab } from "@/components/admin/StoreCmsTab";
+import { CrmTab } from "@/components/admin/CrmTab";
+import { TodoTab } from "@/components/admin/TodoTab";
+import { PricingPlansTab } from "@/components/admin/PricingPlansTab";
 import { SectionEyebrow } from "@/components/ui/RunicDecor";
 
-type AdminTabId = "store" | "academy" | "inbox" | "portfolio";
+type AdminTabId =
+  | "store"
+  | "pricing"
+  | "crm"
+  | "todo"
+  | "academy"
+  | "inbox"
+  | "portfolio";
+const ADMIN_TAB_IDS: AdminTabId[] = [
+  "store",
+  "pricing",
+  "crm",
+  "todo",
+  "academy",
+  "inbox",
+  "portfolio",
+];
 
 export default function AdminPage() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -50,10 +72,7 @@ export default function AdminPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tabParam = params.get("tab") as AdminTabId | null;
-    if (
-      tabParam &&
-      ["store", "academy", "inbox", "portfolio"].includes(tabParam)
-    ) {
+    if (tabParam && ADMIN_TAB_IDS.includes(tabParam)) {
       setActiveTab(tabParam);
     }
 
@@ -174,7 +193,7 @@ export default function AdminPage() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative h-14 w-14 overflow-hidden rounded-2xl border border-cyan-300/40 bg-[#050B14] shadow-ice-sm">
               <Image
-                src="/images/hatake-it-icon.png"
+                src="/images/hatake-it-mark-2026.png"
                 alt="Hatake IT shield emblem"
                 fill
                 sizes="56px"
@@ -363,6 +382,9 @@ export default function AdminPage() {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: "store", label: "Store Manager (SEK)", icon: ShoppingBag },
+    { id: "pricing", label: "Hours & Rates", icon: Tag },
+    { id: "crm", label: "CRM & Inventory", icon: Calculator },
+    { id: "todo", label: "Studio Board", icon: ClipboardList },
     { id: "academy", label: "AI Methods Academy", icon: GraduationCap },
     { id: "inbox", label: "Inquiries & Feedback", icon: Inbox },
     { id: "portfolio", label: "Portfolio CMS", icon: FolderKanban },
@@ -404,8 +426,8 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* 4-Tab Switcher */}
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-sky-400/20 bg-[#0B192C]/70 p-1.5 lg:grid-cols-4">
+      {/* Tab Switcher */}
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-sky-400/20 bg-[#0B192C]/70 p-1.5 sm:grid-cols-3 lg:grid-cols-7">
         {ADMIN_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -435,6 +457,12 @@ export default function AdminPage() {
       {/* Tab Views */}
       {activeTab === "store" ? (
         <StoreCmsTab firebaseUid={firebaseUser?.uid ?? null} />
+      ) : activeTab === "pricing" ? (
+        <PricingPlansTab />
+      ) : activeTab === "crm" ? (
+        <CrmTab firebaseUid={firebaseUser?.uid ?? null} />
+      ) : activeTab === "todo" ? (
+        <TodoTab isFirebaseAuthed={Boolean(firebaseUser)} />
       ) : activeTab === "academy" ? (
         <AcademyTab firebaseUid={firebaseUser?.uid ?? null} />
       ) : activeTab === "inbox" ? (

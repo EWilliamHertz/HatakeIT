@@ -42,6 +42,30 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  # Lead notification (Resend). Two steps, in this order:
+  #   1. firebase apphosting:secrets:set RESEND_API_KEY --project hatakeit
+  #   2. uncomment the 4 lines below, then deploy.
+  # A secret referenced here but not created yet FAILS the rollout, so it stays
+  # commented until the key exists. Without it a lead is still stored, no email.
+  # - variable: RESEND_API_KEY
+  #   secret: RESEND_API_KEY
+  #   availability:
+  #     - RUNTIME
+  - variable: LEAD_NOTIFY_EMAIL
+    value: hello@hatake.it
+    availability:
+      - RUNTIME
+  # Sending subdomain, so Resend never touches Zoho's root SPF/MX records.
+  - variable: LEAD_FROM_EMAIL
+    value: Hatake IT <hello@send.hatake.it>
+    availability:
+      - RUNTIME
+  # Card payments (audit, hardware). Same rule as above:
+  #   firebase apphosting:secrets:set STRIPE_SECRET_KEY --project hatakeit
+  # - variable: STRIPE_SECRET_KEY
+  #   secret: STRIPE_SECRET_KEY
+  #   availability:
+  #     - RUNTIME
   - variable: ADMIN_EMAIL
     value: admin@hatake.it
     availability:

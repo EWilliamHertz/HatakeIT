@@ -13,25 +13,6 @@ export interface CapabilityItem {
 
 export const CORE_CAPABILITIES: CapabilityItem[] = [
   {
-    id: "3d-animations",
-    name: "3D Animations",
-    tagline: "60fps WebGL & React Three Fiber",
-    layer: "Spatial Experience Layer",
-    metric: "60 FPS Mobile WebGL",
-    description:
-      "Hardware-accelerated Three.js, React Three Fiber, and GLSL shader pipelines tuned for instant mobile touch responsiveness and battery-safe frame pacing.",
-    deepDive:
-      "Hatake IT authors instanced geometries, procedural Nordic crystal lattices, adaptive DPR scaling, and reduced-motion fallbacks so spatial web interfaces remain silky on 375px mobile viewports and desktop workstations alike.",
-    protocols: [
-      "Three.js / R3F",
-      "@react-three/drei",
-      "Adaptive DPR",
-      "Framer Motion 3D",
-    ],
-    accentHex: "#38BDF8",
-    orbitPosition: [0, 1.45, 0],
-  },
-  {
     id: "firebase",
     name: "Firebase",
     tagline: "Zero-Trust Identity & Real-Time Sync",
@@ -112,7 +93,7 @@ export const CORE_CAPABILITIES: CapabilityItem[] = [
     name: "Antigravity",
     tagline: "Autonomous Multi-Agent Orchestration",
     layer: "Agentic Engineering Layer",
-    metric: "10x Engineering Velocity",
+    metric: "Parallel agent runs, per task",
     description:
       "Coordinated autonomous engineering workflows, parallel subagent verification, live tool execution, and self-healing architectural pipelines.",
     deepDive:
@@ -128,14 +109,14 @@ export const CORE_CAPABILITIES: CapabilityItem[] = [
   },
   {
     id: "carbon",
-    name: "Carbon",
+    name: "Gemini",
     tagline: "Frontier Reasoning & Multimodal Intelligence",
     layer: "Cognitive Model Core",
     metric: "Deep Reasoning Synthesis",
     description:
       "High-precision frontier reasoning model powering structured synthesis, complex system architecture planning, multimodal perception, and deterministic JSON tool calls.",
     deepDive:
-      "Paired with Antigravity orchestration, Carbon acts as the cognitive engine behind Hatake IT's enterprise RAG assistants, autonomous operations agents, and low-latency structured inference APIs.",
+      "Paired with Antigravity orchestration, Gemini acts as the cognitive engine behind Hatake IT's enterprise RAG assistants, autonomous operations agents, and low-latency structured inference APIs.",
     protocols: [
       "Frontier Reasoning",
       "Structured Outputs",
@@ -163,7 +144,7 @@ export const ARCHITECTURE_TOPOLOGY: ArchitectureFlowNode[] = [
     id: "client-mesh",
     title: "Mobile-First Spatial Client",
     subtitle: "Next.js App Router + React Three Fiber",
-    tech: "3D Animations • Framer Motion",
+    tech: "Next.js • Framer Motion",
     tier: "client",
     summary:
       "Touch-optimized 375px+ responsive UI with 60fps WebGL shaders, optimistic UI transitions, and progressive streaming boundaries.",
@@ -194,9 +175,9 @@ export const ARCHITECTURE_TOPOLOGY: ArchitectureFlowNode[] = [
   },
   {
     id: "antigravity-carbon",
-    title: "Antigravity + Carbon Cognitive Core",
+    title: "Antigravity + Gemini Cognitive Core",
     subtitle: "Autonomous Multi-Agent Execution",
-    tech: "Antigravity • Carbon",
+    tech: "Antigravity • Gemini",
     tier: "agentic",
     summary:
       "Orchestrates specialized agents for RAG retrieval, deterministic tool invocation, multimodal synthesis, and automated business workflows.",

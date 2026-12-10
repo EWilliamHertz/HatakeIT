@@ -362,10 +362,10 @@ export default function GlimmerfallCardRail({
           role="dialog"
           aria-modal="true"
           aria-label={`${galleryCard.name} full-size card`}
-          className="fixed inset-0 z-[120] flex flex-col bg-[#03070E]/95 backdrop-blur-xl"
+          className="fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-[#03070E]/95 backdrop-blur-xl"
           onClick={() => setGalleryIndex(null)}
         >
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2C24A]">
               GlimmerFall TCG · Hyper rare
               <span className="ml-2 text-slate-400">
@@ -388,7 +388,7 @@ export default function GlimmerfallCardRail({
           </div>
 
           <div
-            className="relative flex flex-1 items-center justify-center overflow-hidden px-11 py-2 sm:px-16"
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-11 py-2 sm:px-16"
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => {
               galleryDragX.current = event.clientX;
@@ -417,7 +417,10 @@ export default function GlimmerfallCardRail({
 
             <div
               className="relative aspect-[745/1039] touch-pan-y"
-              style={{ width: "min(88vw, calc(64dvh * 0.717))" }}
+              style={{
+                width:
+                  "min(92vw, max(240px, calc((100dvh - 250px) * 0.717)), 640px)",
+              }}
             >
               <Image
                 key={galleryCard.id}
@@ -444,7 +447,7 @@ export default function GlimmerfallCardRail({
           </div>
 
           <div
-            className="mx-auto w-full max-w-3xl px-4 pb-5"
+            className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-5 pt-2"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex flex-wrap items-end justify-between gap-2">

@@ -477,9 +477,9 @@ export default function TetrisGame() {
 
   return (
     <div className="nordic-card metallic-sheen overflow-hidden p-4 sm:p-6">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
         {/* Board */}
-        <div className="mx-auto w-full max-w-[300px] lg:mx-0">
+        <div className="order-1 mx-auto w-full max-w-[260px] sm:max-w-[300px] lg:mx-0">
           <div
             className="relative overflow-hidden rounded-2xl border border-sky-400/25 bg-[#050B14] p-1.5 shadow-ice-md"
             onPointerDown={() => setKeyboardArmed(true)}
@@ -543,7 +543,7 @@ export default function TetrisGame() {
         </div>
 
         {/* HUD + controls */}
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="order-3 flex flex-1 flex-col gap-4 lg:order-2">
           <div className="grid grid-cols-3 gap-2">
             {[
               { label: "Score", value: state.score.toLocaleString("sv-SE") },
@@ -587,8 +587,8 @@ export default function TetrisGame() {
             </div>
           </div>
 
-          {/* Mobile analog stick */}
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-sky-400/20 bg-[#050B14]/60 p-3 sm:hidden">
+          {/* Mobile analog stick — pulled directly under the board */}
+          <div className="order-first flex items-center justify-between gap-3 rounded-xl border border-sky-400/25 bg-[#050B14]/90 p-3 sm:hidden">
             <div
               ref={stickRef}
               onPointerDown={startDrag}

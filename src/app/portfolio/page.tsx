@@ -2,14 +2,18 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   ArrowRight,
   ArrowUpRight,
   Boxes,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Globe,
+  Images,
   Layers,
   Search,
   ShieldCheck,
@@ -27,9 +31,12 @@ import {
   getDeploymentStatus,
   type DeploymentStatus,
   type PortfolioCategory,
+  type PortfolioGalleryImage,
   type PortfolioProject,
 } from "@/data/portfolio";
 import { auth, subscribeFirestoreCollection } from "@/lib/firebase";
+import { PORTFOLIO_COVERS } from "@/data/portfolio-covers";
+import { PORTFOLIO_GALLERIES } from "@/data/portfolio-galleries";
 import { SectionEyebrow, RunicCircuitDivider } from "@/components/ui/RunicDecor";
 
 const STATUS_BADGE: Record<DeploymentStatus, string> = {
@@ -38,6 +45,39 @@ const STATUS_BADGE: Record<DeploymentStatus, string> = {
   "Proprietary Venture": "border-cyan-300/40 bg-sky-500/15 text-cyan-200",
   "R&D / Prototype": "border-amber-300/35 bg-amber-500/10 text-amber-200",
 };
+
+/** A .gif needs to be shown whole and in motion, not cropped like a still. */
+function isAnimation(src: string): boolean {
+  return /\.gif(\?|$)/i.test(src);
+}
+
+/**
+ * Everything the modal can show for a project, in order: the card cover, the
+ * legacy single image, then the hand-curated gallery or the captured one
+ * (hero, mid-page, lower page, GIF loop, mobile). Duplicates are dropped so a
+ * cover that is also gallery shot #1 does not appear twice.
+ */
+function collectGallery(project: PortfolioProject): PortfolioGalleryImage[] {
+  const cover = project.coverImage || PORTFOLIO_COVERS[project.slug];
+  const photos: PortfolioGalleryImage[] = [
+    ...(cover
+      ? [{ src: cover, caption: `${project.title} — live interface` }]
+      : []),
+    ...(project.imageUrl
+      ? [{ src: project.imageUrl, caption: project.title }]
+      : []),
+    // Captured page/game shots first, then any hand-curated art for the build.
+    ...(PORTFOLIO_GALLERIES[project.slug] ?? []),
+    ...(project.gallery ?? []),
+  ];
+
+  const seen = new Set<string>();
+  return photos.filter((photo) => {
+    if (!photo.src || seen.has(photo.src)) return false;
+    seen.add(photo.src);
+    return true;
+  });
+}
 
 export default function PortfolioPage() {
   const [projects, setProjects] = useState<PortfolioProject[]>(
@@ -52,6 +92,7 @@ export default function PortfolioPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProject, setSelectedProject] =
     useState<PortfolioProject | null>(null);
+  const [galleryIndex, setGalleryIndex] = useState(0);
 
   // Hydrate latest deployment entries from /api/portfolio (Neon DB / CMS store)
   useEffect(() => {
@@ -107,11 +148,25 @@ export default function PortfolioPage() {
 
   // Lock page scroll and wire Escape while the build-notes modal is open
   useEffect(() => {
+    setGalleryIndex(0);
+  }, [selectedProject]);
+
+  useEffect(() => {
     if (!selectedProject) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedProject(null);
+      if (event.key === "Escape") {
+        setSelectedProject(null);
+        return;
+      }
+      const count = collectGallery(selectedProject).length;
+      if (count < 2) return;
+      if (event.key === "ArrowRight") {
+        setGalleryIndex((index) => (index + 1) % count);
+      } else if (event.key === "ArrowLeft") {
+        setGalleryIndex((index) => (index - 1 + count) % count);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -208,6 +263,47 @@ export default function PortfolioPage() {
               <span className="text-xs leading-relaxed text-slate-300/85">
                 {stat.label}
               </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Original IP franchise band */}
+      <section className="mt-6 nordic-card metallic-sheen border-[#F2A900]/25 p-4 sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2C24A]">
+              Original IP franchise // GlimmerFall
+            </p>
+            <h2 className="mt-1 font-display text-lg font-bold text-white sm:text-xl">
+              A trading-card game built from zero, with the alpha run already printed.
+            </h2>
+          </div>
+          <Link
+            href="/investor"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#F2A900]/50 bg-[#F2A900]/10 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F2C24A] hover:border-[#F2A900] hover:text-white"
+          >
+            Back the franchise
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {[
+            { value: "300+", label: "Unique cards in the first set" },
+            { value: "Alpha", label: "Starter deck run completed" },
+            { value: "6", label: "Projects in the franchise" },
+            { value: "7", label: "Live GlimmerFall sites" },
+          ].map((stat) => (
+            <div
+              key={stat.value}
+              className="rounded-xl border border-sky-400/15 bg-[#050B14]/70 p-3"
+            >
+              <p className="font-display text-lg font-bold text-[#F2C24A] sm:text-xl">
+                {stat.value}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-slate-400">
+                {stat.label}
+              </p>
             </div>
           ))}
         </div>
@@ -466,6 +562,13 @@ export default function PortfolioPage() {
           <AnimatePresence mode="popLayout">
             {visibleProjects.map((project) => {
               const status = getDeploymentStatus(project);
+              const shotCount = collectGallery(project).length;
+              // A cover if one was captured for the card, otherwise the first
+              // gallery shot (the hero), so every card shows a picture.
+              const cardImage =
+                project.coverImage ||
+                PORTFOLIO_COVERS[project.slug] ||
+                PORTFOLIO_GALLERIES[project.slug]?.[0]?.src;
               return (
                 <motion.article
                   key={project.slug}
@@ -475,9 +578,35 @@ export default function PortfolioPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.24 }}
-                  className="nordic-card nordic-card-hover metallic-sheen flex scroll-mt-24 flex-col justify-between p-5 sm:p-6"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open gallery and build notes for ${project.title}`}
+                  onClick={() => setSelectedProject(project)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedProject(project);
+                    }
+                  }}
+                  className="nordic-card nordic-card-hover metallic-sheen flex cursor-pointer scroll-mt-24 flex-col justify-between p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 sm:p-6"
                 >
                   <div>
+                    {cardImage ? (
+                      <div className="relative mb-4 aspect-[16/10] w-full overflow-hidden rounded-xl border border-sky-400/20 bg-[#050B14]">
+                        <Image
+                          src={cardImage}
+                          alt={`${project.title} — live interface`}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
+                        />
+                        {shotCount > 0 ? (
+                          <span className="absolute bottom-2 right-2 rounded-full border border-white/15 bg-[#050B14]/85 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                            {shotCount} shots
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                     <div className="flex items-start justify-between gap-2">
                       <span className="rounded-full border border-sky-400/25 bg-[#050B14]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-cyan-300">
                         {PORTFOLIO_CATEGORY_LABELS[project.category]}
@@ -519,15 +648,17 @@ export default function PortfolioPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedProject(project)}
-                        className="min-h-[42px] flex-1 rounded-xl border border-sky-400/25 bg-[#050B14]/80 px-3.5 py-2 font-mono text-xs font-medium text-sky-200 transition-colors hover:border-cyan-300/60 hover:text-white"
+                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-400/25 bg-[#050B14]/80 px-3 py-2 font-mono text-[11px] font-medium text-sky-200 transition-colors hover:border-cyan-300/60 hover:text-white"
                       >
-                        Build Notes
+                        <Images className="h-3.5 w-3.5" />
+                        Gallery{shotCount > 0 ? ` (${shotCount})` : ""} &amp; Notes
                       </button>
                       <a
                         href={project.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open live deployment for ${project.title}`}
+                        onClick={(event) => event.stopPropagation()}
                         className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-cyan-300/50 bg-sky-500/20 px-4 py-2 font-mono text-xs font-semibold text-white transition-all hover:bg-sky-500/35"
                       >
                         <span>Live</span>
@@ -665,7 +796,7 @@ export default function PortfolioPage() {
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               onClick={(event) => event.stopPropagation()}
-              className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-cyan-300/35 bg-[#081526]/98 p-5 shadow-ice-lg backdrop-blur-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-7"
+              className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-cyan-300/35 bg-[#081526]/98 p-4 shadow-ice-lg backdrop-blur-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-6 md:max-w-4xl lg:max-w-5xl lg:p-7"
             >
               <div className="flex shrink-0 items-start justify-between gap-4 border-b border-sky-400/15 pb-4">
                 <div className="min-w-0">
@@ -709,6 +840,118 @@ export default function PortfolioPage() {
                     ⚡ {selectedProject.metrics}
                   </span>
                 </div>
+
+                {/* Project gallery */}
+                {(() => {
+                  const photos = collectGallery(selectedProject);
+
+                  if (photos.length === 0) {
+                    return (
+                      <div className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-gradient-to-br from-[#0B192C] via-[#071527] to-[#050B14] p-5 sm:p-7">
+                        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-400/10 blur-2xl" />
+                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-300">
+                          Deployment gallery
+                        </p>
+                        <p className="mt-2 font-display text-lg font-bold text-white">
+                          {selectedProject.title}
+                        </p>
+                        <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-slate-400">
+                          Photos for this build are captured on the live site. Open
+                          the preview to see the current deployment, or ask for the
+                          full visual walkthrough.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {selectedProject.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded border border-sky-400/20 bg-[#050B14]/80 px-2 py-0.5 font-mono text-[10px] text-sky-200"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const activeIndex = Math.min(galleryIndex, photos.length - 1);
+                  const active = photos[activeIndex];
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sky-400/20 bg-[#050B14] sm:aspect-[16/10] lg:aspect-[16/9]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={active.src}
+                          alt={active.caption}
+                          className={`h-full w-full ${
+                            isAnimation(active.src) ? "object-contain" : "object-cover"
+                          }`}
+                        />
+                        {isAnimation(active.src) ? (
+                          <span className="absolute left-2 top-2 rounded-full border border-cyan-300/60 bg-[#050B14]/90 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-cyan-200">
+                            GIF
+                          </span>
+                        ) : null}
+                        {photos.length > 1 ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryIndex(
+                                  (activeIndex - 1 + photos.length) % photos.length
+                                )
+                              }
+                              aria-label="Previous gallery image"
+                              className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#050B14]/85 text-white"
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setGalleryIndex((activeIndex + 1) % photos.length)
+                              }
+                              aria-label="Next gallery image"
+                              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#050B14]/85 text-white"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </button>
+                            <span className="absolute bottom-2 right-2 rounded-full border border-white/15 bg-[#050B14]/85 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                              {activeIndex + 1} / {photos.length}
+                            </span>
+                          </>
+                        ) : null}
+                      </div>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                        {active.caption}
+                      </p>
+                      {photos.length > 1 ? (
+                        <div className="flex gap-2 overflow-x-auto pb-1">
+                          {photos.map((photo, index) => (
+                            <button
+                              key={`${photo.src}-${index}`}
+                              type="button"
+                              onClick={() => setGalleryIndex(index)}
+                              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border bg-[#050B14] transition-all ${
+                                index === activeIndex
+                                  ? "border-cyan-300 ring-2 ring-cyan-300/40"
+                                  : "border-sky-400/20 opacity-70 hover:opacity-100"
+                              }`}
+                              aria-label={`Show gallery image ${index + 1}`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={photo.src}
+                                alt={photo.caption}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <h4 className="font-mono text-[11px] uppercase tracking-wider text-sky-300">

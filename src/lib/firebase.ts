@@ -35,6 +35,13 @@ import {
   getDownloadURL,
   type FirebaseStorage,
 } from "firebase/storage";
+import type { ServiceCategory } from "@/data/inquiry";
+import type { Locale } from "@/i18n/locales";
+import type {
+  StudioTodo,
+  TodoCategory,
+  TodoStatus,
+} from "@/data/studio-todos";
 
 // Registered Web App configuration for Firebase project: hatakeit
 const firebaseConfig = {
@@ -107,6 +114,34 @@ export async function registerWithEmailPassword(
   return credential.user;
 }
 
+/**
+ * Public visitor sign-in for the /board task manager. Deliberately does NOT
+ * touch the admin bootstrap lock — a first-time visitor must never be able to
+ * claim the primary admin document.
+ */
+export async function signInPublicWithGoogle() {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+export async function signInPublicWithEmail(email: string, password: string) {
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password
+  );
+  return credential.user;
+}
+
+export async function registerPublicWithEmail(email: string, password: string) {
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password
+  );
+  return credential.user;
+}
+
 export async function loginWithGooglePopup() {
   const result = await signInWithPopup(auth, googleProvider);
   await ensurePrimaryAdminClaim(result.user.uid);
@@ -155,14 +190,14 @@ export type TriageStatus = "New" | "In Review" | "Completed";
 export interface InquirySubmissionInput {
   name: string;
   email: string;
-  serviceCategory:
-    | "AI Solutions"
-    | "Full-Stack Web App"
-    | "3D Experience"
-    | "Custom Integration";
+  serviceCategory: ServiceCategory;
   budgetRange: string;
   timeline: string;
   details: string;
+  /** GDPR: nothing is stored without it. */
+  consent: boolean;
+  /** Language the visitor used, so the reply matches. */
+  locale?: Locale;
 }
 
 export interface FeedbackSubmissionInput {
@@ -173,6 +208,9 @@ export interface FeedbackSubmissionInput {
 }
 
 export async function createFirestoreInquiry(input: InquirySubmissionInput) {
+  if (!input.consent) {
+    throw new Error("Consent is required before an inquiry can be stored.");
+  }
   const docRef = await addDoc(collection(db, "inquiries"), {
     name: input.name.trim(),
     email: input.email.trim(),
@@ -180,6 +218,8 @@ export async function createFirestoreInquiry(input: InquirySubmissionInput) {
     budgetRange: input.budgetRange,
     timeline: input.timeline,
     details: input.details.trim(),
+    consent: true,
+    locale: input.locale ?? "en",
     status: "New" as TriageStatus,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -370,6 +410,7 @@ export interface FirestoreStoreProductInput {
   deliveryTime: string;
   badge: string;
   imageUrl?: string;
+  galleryUrls?: string[];
   summary: string;
   features: string[];
   featured: boolean;
@@ -402,6 +443,10 @@ export async function upsertFirestoreStoreProduct(
     deliveryTime: product.deliveryTime.trim().slice(0, 80),
     badge: (product.badge || "").trim().slice(0, 40),
     imageUrl: (product.imageUrl || "").trim().slice(0, 400000),
+    galleryUrls: (product.galleryUrls || [])
+      .map((url) => String(url).trim().slice(0, 400000))
+      .filter(Boolean)
+      .slice(0, 8),
     summary: product.summary.trim().slice(0, 600),
     features: cleanFeatures.length
       ? cleanFeatures
@@ -543,4 +588,192 @@ export async function updateFirestoreStoreOrderStatus(
     status,
     updatedAt: serverTimestamp(),
   });
+}
+
+// ============================================================================
+// Studio Board — the footer to-do list
+// ============================================================================
+// English is the only language an admin writes by hand. Swedish and Chinese
+// come from Gemini through Firebase AI Logic and are stored with the note, so
+// the public footer costs no model call and no API key.
+
+const STUDIO_TODOS = "site_todos";
+
+function asString(value: unknown, max: number): string {
+  return typeof value === "string" ? value.slice(0, max) : "";
+}
+
+function mapStudioTodo(id: string, raw: Record<string, unknown>): StudioTodo {
+  const createdAt = raw.createdAt as { toDate?: () => Date } | undefined;
+  const updatedAt = raw.updatedAt as { toDate?: () => Date } | undefined;
+  const translations = (raw.translations ?? {}) as Record<string, unknown>;
+  const category = raw.category;
+  return {
+    id,
+    text: asString(raw.text, 280),
+    category:
+      category === "To do" || category === "To review" ? category : "To say",
+    status: raw.status === "done" ? "done" : "open",
+    published: raw.published === true,
+    translations: {
+      sv: asString(translations.sv, 600) || undefined,
+      zh: asString(translations.zh, 600) || undefined,
+    },
+    translatedWith: asString(raw.translatedWith, 40),
+    createdAt:
+      createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
+    updatedAt:
+      updatedAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
+  };
+}
+
+export function subscribeStudioTodos(
+  onData: (items: StudioTodo[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, STUDIO_TODOS), orderBy("createdAt", "desc"));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(
+        snapshot.docs.map((d) =>
+          mapStudioTodo(d.id, d.data() as Record<string, unknown>)
+        )
+      );
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+/** Published-only feed for the public /board page. */
+export function subscribePublishedStudioTodos(
+  onData: (items: StudioTodo[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, STUDIO_TODOS),
+    where("published", "==", true)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(
+        snapshot.docs.map((d) =>
+          mapStudioTodo(d.id, d.data() as Record<string, unknown>)
+        )
+      );
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export interface StudioTodoInput {
+  text: string;
+  category: TodoCategory;
+  published: boolean;
+  status?: TodoStatus;
+  translations: { sv?: string; zh?: string };
+  translatedWith: string;
+}
+
+function studioTodoPayload(input: StudioTodoInput) {
+  return {
+    text: input.text.trim().slice(0, 280),
+    category: input.category,
+    status: input.status ?? "open",
+    published: input.published,
+    translations: {
+      sv: (input.translations.sv || "").trim().slice(0, 600),
+      zh: (input.translations.zh || "").trim().slice(0, 600),
+    },
+    translatedWith: (input.translatedWith || "").trim().slice(0, 40),
+  };
+}
+
+export async function createStudioTodo(input: StudioTodoInput) {
+  const ref = await addDoc(collection(db, STUDIO_TODOS), {
+    ...studioTodoPayload(input),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function updateStudioTodo(
+  id: string,
+  input: StudioTodoInput
+) {
+  await updateDoc(doc(db, STUDIO_TODOS, id), {
+    ...studioTodoPayload(input),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deleteStudioTodo(id: string) {
+  await deleteDoc(doc(db, STUDIO_TODOS, id));
+}
+
+// ----------------------------------------------------------------------------
+// Gemini translation via Firebase AI Logic (firebase/ai)
+// ----------------------------------------------------------------------------
+// Requires the AI Logic service to be enabled for the `hatakeit` project. The
+// SDK is loaded on demand so no other page pays for it in its bundle.
+
+const TRANSLATE_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+
+export interface StudioTranslation {
+  sv: string;
+  zh: string;
+  model: string;
+}
+
+export async function translateStudioNote(
+  text: string
+): Promise<StudioTranslation> {
+  const source = text.trim();
+  if (!source) throw new Error("Nothing to translate.");
+
+  const { getAI, getGenerativeModel } = await import("firebase/ai");
+  const ai = getAI(app);
+  let lastError: unknown = null;
+
+  for (const modelId of TRANSLATE_MODELS) {
+    try {
+      const model = getGenerativeModel(ai, {
+        model: modelId,
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+        },
+      });
+
+      const prompt = [
+        "Translate one short internal note from a Swedish one-person software studio into Swedish and Simplified Chinese.",
+        "Rules: keep it plain and concrete, keep names, prices and product names unchanged, never add claims that are not in the source.",
+        'Reply with JSON only: {"sv": "...", "zh": "..."}.',
+        "",
+        `Source (English): ${source}`,
+      ].join("\n");
+
+      const result = await model.generateContent(prompt);
+      const raw = result.response.text().trim();
+      const json = JSON.parse(raw) as { sv?: unknown; zh?: unknown };
+      const sv = asString(json.sv, 600).trim();
+      const zh = asString(json.zh, 600).trim();
+      if (!sv || !zh) throw new Error("Gemini returned an empty translation.");
+      return { sv, zh, model: modelId };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw new Error(
+    lastError instanceof Error
+      ? lastError.message
+      : "Gemini translation failed."
+  );
 }

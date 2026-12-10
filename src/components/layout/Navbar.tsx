@@ -11,6 +11,7 @@ import {
   Layers,
   Briefcase,
   ShoppingBag,
+  Tag,
   MessageSquarePlus,
   Menu,
   X,
@@ -18,18 +19,73 @@ import {
   Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NAV_COPY } from "@/i18n/ui";
+import {
+  LOCALES,
+  LOCALE_HOMES,
+  LOCALE_NAMES,
+  LOCALE_SWITCH_LABELS,
+  equivalentPath,
+  localeFromPathname,
+  localizedPath,
+  type Locale,
+} from "@/i18n/locales";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Home", mobileLabel: "Home", icon: Home },
-  { href: "/ai-solutions", label: "AI Solutions", mobileLabel: "AI", icon: Cpu },
-  { href: "/portfolio", label: "Portfolio", mobileLabel: "Work", icon: Briefcase },
-  { href: "/store", label: "Store", mobileLabel: "Store", icon: ShoppingBag },
-  { href: "/capabilities", label: "Capabilities", mobileLabel: "Stack", icon: Layers },
-  { href: "/inquire", label: "Inquire", mobileLabel: "Inquire", icon: MessageSquarePlus },
-];
+const NAV_ICONS = [Home, Cpu, Briefcase, ShoppingBag, Tag, Layers, MessageSquarePlus];
+
+function LocaleSwitcher({
+  locale,
+  label,
+  currentPath,
+  className,
+  itemClassName,
+}: {
+  locale: Locale;
+  label: string;
+  currentPath: string;
+  className?: string;
+  itemClassName?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "flex items-center gap-0.5 rounded-full border border-sky-400/20 bg-[#0B192C]/70 p-0.5",
+        className
+      )}
+    >
+      {LOCALES.map((code) => (
+        <Link
+          key={code}
+          href={equivalentPath(currentPath, code)}
+          title={LOCALE_NAMES[code]}
+          aria-current={code === locale ? "true" : undefined}
+          className={cn(
+            "inline-flex min-h-[30px] items-center justify-center rounded-full px-2.5 font-mono text-[11px] tracking-wide transition-colors",
+            code === locale
+              ? "bg-sky-500/25 text-white shadow-ice-sm"
+              : "text-slate-400 hover:text-cyan-200",
+            itemClassName
+          )}
+        >
+          {LOCALE_SWITCH_LABELS[code]}
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname() || "/";
+  const locale = localeFromPathname(pathname);
+  const copy = NAV_COPY[locale];
+  const homeHref = LOCALE_HOMES[locale];
+  const navItems = copy.items.map((item, index) => ({
+    ...item,
+    href: localizedPath(item.href, locale),
+    icon: NAV_ICONS[index] || Home,
+  }));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -45,7 +101,9 @@ export function Navbar() {
   }, [pathname]);
 
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    href === homeHref
+      ? pathname === homeHref
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>
@@ -59,45 +117,49 @@ export function Navbar() {
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Brand Emblem + Wordmark */}
-          <Link
-            href="/"
-            className="group flex items-center gap-3 focus:outline-none"
-            aria-label="Hatake IT — Nordic Technology Home"
-          >
-            <div className="relative h-10 w-10 overflow-hidden rounded-xl border border-sky-400/30 bg-[#050B14] shadow-ice-sm transition-transform duration-300 group-hover:scale-105 group-hover:border-cyan-300/60">
+          {/* Brand Emblem (links home) + Wordmark */}
+          <div className="group flex items-center gap-3">
+            <Link
+              href={homeHref}
+              aria-label="Hatake IT — Back to homepage"
+              className="relative z-10 h-[60px] w-[60px] shrink-0 translate-y-[7px] drop-shadow-[0_8px_18px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050B14]"
+            >
               <Image
-                src="/images/hatake-it-icon.png"
-                alt="Hatake IT shield emblem"
+                src="/images/hatake-it-mark-2026-nav.png"
+                alt="Hatake.IT — Trusted IT Solutions shield emblem"
                 fill
-                sizes="40px"
-                className="object-cover"
+                sizes="60px"
+                className="object-contain"
                 priority
               />
-            </div>
-            <div className="flex flex-col">
+            </Link>
+            <Link
+              href={homeHref}
+              className="flex flex-col focus:outline-none"
+              aria-label="Hatake IT — Nordic Technology Home"
+            >
               <span className="font-display text-base font-bold tracking-[0.14em] metallic-heading leading-none">
                 HATAKE IT
               </span>
               <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.26em] text-sky-300/85 leading-none">
                 Nordic Technology
               </span>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
           {/* Desktop Horizontal Navigation with Framer Motion layoutId */}
           <nav
-            className="hidden md:flex items-center gap-1 rounded-full border border-sky-400/15 bg-[#0B192C]/60 px-2 py-1.5 backdrop-blur-md"
+            className="hidden lg:flex items-center gap-0.5 rounded-full border border-sky-400/15 bg-[#0B192C]/60 px-1.5 py-1.5 backdrop-blur-md"
             aria-label="Primary Navigation"
           >
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative px-4 py-1.5 text-sm font-medium transition-colors rounded-full",
+                    "relative rounded-full px-2.5 py-1.5 text-[12px] font-medium transition-colors xl:px-3.5 xl:text-[13px]",
                     active
                       ? "text-white"
                       : "text-slate-300/80 hover:text-cyan-200"
@@ -125,11 +187,17 @@ export function Navbar() {
 
           {/* Desktop Right CTA + Mobile Menu Trigger */}
           <div className="flex items-center gap-2.5">
+            <LocaleSwitcher
+              locale={locale}
+              label={copy.switcherLabel}
+              currentPath={pathname}
+              className="hidden md:flex"
+            />
             <Link
               href="/inquire"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-cyan-300/45 bg-gradient-to-r from-sky-500/20 to-cyan-400/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-100 shadow-ice-sm transition-all hover:border-cyan-300 hover:from-sky-500/35 hover:to-cyan-400/30"
+              className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-cyan-300/45 bg-gradient-to-r from-sky-500/20 to-cyan-400/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-100 shadow-ice-sm transition-all hover:border-cyan-300 hover:from-sky-500/35 hover:to-cyan-400/30"
             >
-              <span>Start a Project</span>
+              <span>{copy.cta}</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-cyan-300" />
             </Link>
 
@@ -137,8 +205,8 @@ export function Navbar() {
               type="button"
               onClick={() => setDrawerOpen((prev) => !prev)}
               aria-expanded={drawerOpen}
-              aria-label="Toggle navigation drawer"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/25 bg-[#0B192C]/80 text-sky-200 transition-colors hover:border-cyan-300/60 hover:text-white md:hidden"
+              aria-label={copy.drawerLabel}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/25 bg-[#0B192C]/80 text-sky-200 transition-colors hover:border-cyan-300/60 hover:text-white lg:hidden"
             >
               {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -155,22 +223,22 @@ export function Navbar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 z-50 bg-[#050B14]/80 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-50 bg-[#050B14]/80 backdrop-blur-sm lg:hidden"
             />
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="fixed right-0 top-0 bottom-0 z-50 flex w-[84vw] max-w-xs flex-col justify-between border-l border-sky-400/25 bg-[#071120]/95 p-6 backdrop-blur-2xl md:hidden"
+              className="fixed right-0 top-0 bottom-0 z-50 flex w-[84vw] max-w-xs flex-col justify-between border-l border-sky-400/25 bg-[#071120]/95 p-6 backdrop-blur-2xl lg:hidden"
             >
               <div>
                 <div className="flex items-center justify-between border-b border-sky-400/15 pb-4">
                   <div className="flex items-center gap-2.5">
                     <div className="relative h-9 w-9 overflow-hidden rounded-lg border border-sky-400/30">
                       <Image
-                        src="/images/hatake-it-icon.png"
-                        alt="Hatake IT shield emblem"
+                        src="/images/hatake-it-mark-2026.png"
+                        alt="Hatake.IT — Trusted IT Solutions shield emblem"
                         fill
                         sizes="36px"
                         className="object-cover"
@@ -196,7 +264,7 @@ export function Navbar() {
                 </div>
 
                 <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile Drawer Navigation">
-                  {NAV_ITEMS.map((item) => {
+                  {navItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
                     return (
@@ -227,6 +295,13 @@ export function Navbar() {
               </div>
 
               <div className="space-y-3 border-t border-sky-400/15 pt-4">
+                <LocaleSwitcher
+                  locale={locale}
+                  label={copy.switcherLabel}
+                  currentPath={pathname}
+                  className="w-full justify-between"
+                  itemClassName="min-h-[40px] flex-1 text-xs"
+                />
                 <Link
                   href="/admin"
                   className="flex min-h-[44px] items-center justify-between rounded-xl border border-sky-400/15 bg-[#0B192C]/60 px-4 py-2.5 font-mono text-xs text-slate-300 hover:border-cyan-300/40 hover:text-cyan-200"
@@ -249,10 +324,10 @@ export function Navbar() {
       {/* Sleek Mobile Bottom Tab Bar (375px+ First) */}
       <nav
         aria-label="Mobile Quick Tab Bar"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-sky-400/20 bg-[#050B14]/92 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-sky-400/20 bg-[#050B14]/92 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-6 gap-0.5 py-1.5">
-          {NAV_ITEMS.map((item) => {
+        <div className="mx-auto grid max-w-lg grid-cols-7 gap-0.5 py-1.5">
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
@@ -260,7 +335,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors",
+                  "relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[9px] font-medium transition-colors",
                   active ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"
                 )}
               >

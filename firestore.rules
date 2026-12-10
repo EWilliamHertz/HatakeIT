@@ -27,6 +27,8 @@ rules_version = '2';
 //   - budgetRange: string (required, 2..80 chars) - Estimated project budget tier
 //   - timeline: string (required, 2..80 chars) - Target delivery timeline
 //   - details: string (required, 10..4000 chars) - Project scope and specifications
+//   - consent: bool (required, must be true) - GDPR consent to store the enquiry
+//   - locale: string (required, enum: ['en', 'sv', 'zh']) - Language the visitor used
 //   - status: string (required, enum: ['New', 'In Review', 'Completed']) - Triage status
 //   - createdAt: timestamp (required, immutable) - Submission timestamp
 //   - updatedAt: timestamp (required) - Last status update timestamp
@@ -93,6 +95,18 @@ rules_version = '2';
 //   - lines: int (required, 0..100000) - Cleared rows
 //   - level: int (required, 1..1000) - Reached level
 //   - createdAt: timestamp (required, immutable) - Submission timestamp
+//
+// Collection: site_todos
+// Document ID: auto-generated
+// Fields:
+//   - text: string (required, 4..280 chars) - English source note
+//   - category: string (required, enum: ['To say', 'To do', 'To review']) - Board lane
+//   - status: string (required, enum: ['open', 'done']) - Working state
+//   - published: bool (required) - Shown in the public footer
+//   - translations: map (required, keys: sv, zh) - Gemini translations, max 600 chars each
+//   - translatedWith: string (required, 0..40 chars) - Model id that produced them
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
 //
 // Collection: store_orders
 // Document ID: auto-generated
@@ -200,6 +214,21 @@ service cloud.firestore {
         (tags.size() < 12 || (tags[11] is string && tags[11].size() <= 40));
     }
 
+    /** Lower-cased sign-in email, or '' when the account has none. */
+    function signedInEmail() {
+      return request.auth != null &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    /** True when the caller is on the membership list of that private list. */
+    function isListMember(listId) {
+      return signedInEmail() != '' &&
+        signedInEmail() in get(/databases/$(database)/documents/task_lists/$(listId)).data.memberEmails;
+    }
+
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.get('admin', false) == true ||
@@ -249,6 +278,8 @@ service cloud.firestore {
         'budgetRange',
         'timeline',
         'details',
+        'consent',
+        'locale',
         'status',
         'createdAt',
         'updatedAt'
@@ -257,11 +288,86 @@ service cloud.firestore {
         hasOnlyAllowedFields(fields) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
         isValidEmail(data.email) &&
-        data.serviceCategory in ['AI Solutions', 'Full-Stack Web App', '3D Experience', 'Custom Integration'] &&
+        data.serviceCategory in ['AI Solutions', 'Full-Stack Web App', '3D Experience', 'Custom Integration', 'Website Rebuild'] &&
         data.budgetRange is string && data.budgetRange.size() >= 2 && data.budgetRange.size() <= 80 &&
         data.timeline is string && data.timeline.size() >= 2 && data.timeline.size() <= 80 &&
         data.details is string && data.details.size() >= 10 && data.details.size() <= 4000 &&
+        data.consent == true &&
+        data.locale in ['en', 'sv', 'zh'] &&
         data.status in ['New', 'In Review', 'Completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTaskList(data) {
+      let fields = ['name', 'ownerEmail', 'memberEmails', 'createdAt', 'updatedAt'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isValidEmail(data.ownerEmail) &&
+        data.memberEmails is list &&
+        data.memberEmails.size() >= 1 &&
+        data.memberEmails.size() <= 12 &&
+        data.memberEmails[0] is string &&
+        data.memberEmails[0].size() >= 5 &&
+        data.memberEmails[0].size() <= 160 &&
+        data.ownerEmail in data.memberEmails &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidListTask(data) {
+      let fields = [
+        'title',
+        'notes',
+        'done',
+        'kind',
+        'priority',
+        'dueDate',
+        'checkins',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.notes is string && data.notes.size() <= 600 &&
+        data.done is bool &&
+        data.kind in ['task', 'habit'] &&
+        data.priority in ['low', 'normal', 'high'] &&
+        data.dueDate is string && data.dueDate.size() <= 10 &&
+        data.checkins is list && data.checkins.size() <= 120 &&
+        data.createdBy is string && data.createdBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Footer studio board: English source text plus the Gemini translations.
+    function isValidStudioTodo(data) {
+      let fields = [
+        'text',
+        'category',
+        'status',
+        'published',
+        'translations',
+        'translatedWith',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.text is string && data.text.size() >= 4 && data.text.size() <= 280 &&
+        data.category in ['To say', 'To do', 'To review'] &&
+        data.status in ['open', 'done'] &&
+        data.published is bool &&
+        data.translations is map &&
+        data.translations.keys().hasOnly(['sv', 'zh']) &&
+        data.translations.get('sv', '') is string &&
+        data.translations.get('sv', '').size() <= 600 &&
+        data.translations.get('zh', '') is string &&
+        data.translations.get('zh', '').size() <= 600 &&
+        data.translatedWith is string && data.translatedWith.size() <= 40 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -334,6 +440,19 @@ service cloud.firestore {
         isRecent(data.updatedAt);
     }
 
+    function isValidGalleryList(urls) {
+      return urls is list &&
+        urls.size() <= 8 &&
+        (urls.size() == 0 || isValidImageUrl(urls[0])) &&
+        (urls.size() < 2 || isValidImageUrl(urls[1])) &&
+        (urls.size() < 3 || isValidImageUrl(urls[2])) &&
+        (urls.size() < 4 || isValidImageUrl(urls[3])) &&
+        (urls.size() < 5 || isValidImageUrl(urls[4])) &&
+        (urls.size() < 6 || isValidImageUrl(urls[5])) &&
+        (urls.size() < 7 || isValidImageUrl(urls[6])) &&
+        (urls.size() < 8 || isValidImageUrl(urls[7]));
+    }
+
     function isValidFeatureList(features) {
       return features is list &&
         features.size() >= 1 &&
@@ -365,6 +484,7 @@ service cloud.firestore {
         'deliveryTime',
         'badge',
         'imageUrl',
+        'galleryUrls',
         'summary',
         'features',
         'featured',
@@ -385,6 +505,7 @@ service cloud.firestore {
         data.deliveryTime is string && data.deliveryTime.size() >= 2 && data.deliveryTime.size() <= 80 &&
         data.badge is string && data.badge.size() <= 40 &&
         isValidImageUrl(data.imageUrl) &&
+        isValidGalleryList(data.galleryUrls) &&
         data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600 &&
         isValidFeatureList(data.features) &&
         data.featured is bool &&
@@ -452,6 +573,55 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Footer studio board. Public reads are limited to published entries, so
+    // drafts never leak; the admin CMS reads everything.
+    match /site_todos/{todoId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidStudioTodo(request.resource.data) &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isAdmin() &&
+        isValidStudioTodo(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isAdmin();
+    }
+
+    // Private visitor task lists. Membership is by email so an owner can invite
+    // someone before that person has ever signed in. Nothing here is public.
+    match /task_lists/{listId} {
+      allow read: if signedInEmail() != '' &&
+        signedInEmail() in resource.data.memberEmails;
+      allow create: if signedInEmail() != '' &&
+        isValidTaskList(request.resource.data) &&
+        request.resource.data.ownerEmail == signedInEmail() &&
+        request.resource.data.memberEmails.size() == 1 &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if signedInEmail() != '' &&
+        signedInEmail() in resource.data.memberEmails &&
+        isValidTaskList(request.resource.data) &&
+        areImmutableFieldsUnchanged(['ownerEmail', 'createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if signedInEmail() != '' &&
+        signedInEmail() == resource.data.ownerEmail;
+    }
+
+    // Tasks and habits inside a private list.
+    match /task_lists/{listId}/tasks/{taskId} {
+      allow read: if isListMember(listId);
+      allow create: if isListMember(listId) &&
+        isValidListTask(request.resource.data) &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.updatedAt);
+      allow update: if isListMember(listId) &&
+        isValidListTask(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdBy', 'createdAt']) &&
+        isRecent(request.resource.data.updatedAt);
+      allow delete: if isListMember(listId);
+    }
+
     // Client Project Inquiries (contains email PII — read/manage restricted strictly to admins)
     match /inquiries/{inquiryId} {
       allow read: if isAdmin();
@@ -461,7 +631,7 @@ service cloud.firestore {
         isRecent(request.resource.data.updatedAt);
       allow update: if isAdmin() &&
         isValidInquiry(request.resource.data) &&
-        areImmutableFieldsUnchanged(['name', 'email', 'serviceCategory', 'budgetRange', 'timeline', 'details', 'createdAt']) &&
+        areImmutableFieldsUnchanged(['name', 'email', 'serviceCategory', 'budgetRange', 'timeline', 'details', 'consent', 'locale', 'createdAt']) &&
         isRecent(request.resource.data.updatedAt);
       allow delete: if isAdmin();
     }
@@ -506,9 +676,10 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // SEK Store Products (authenticated CMS sync, strict admin write)
+    // SEK Store Products (public catalogue read, strict admin write)
     match /store_products/{productId} {
-      allow read: if isAuthenticated();
+      // The shop is public, so its catalogue is too. Writes stay admin-only.
+      allow read: if true;
       allow create: if isAdmin() &&
         isValidStoreProduct(request.resource.data) &&
         isRecent(request.resource.data.createdAt) &&

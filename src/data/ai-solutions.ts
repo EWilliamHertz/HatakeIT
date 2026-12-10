@@ -56,12 +56,12 @@ export const AI_SOLUTIONS_DATA: AISolutionModule[] = [
     number: "01",
     title: "Autonomous Agentic Workflows",
     shortTitle: "Agentic Workflows",
-    tagline: "Multi-agent operational pipelines powered by Antigravity & Carbon",
+    tagline: "Multi-agent operational pipelines powered by Antigravity & Gemini",
     summary:
-      "Multi-agent pipelines that automate operations, code generation, QA verification, and multi-step business tasks using Antigravity orchestration & Carbon frontier reasoning.",
-    stackBadges: ["Antigravity", "Carbon", "Next.js", "Firebase", "Neon DB"],
+      "Multi-agent pipelines that automate operations, code generation, QA verification, and multi-step business tasks using Antigravity orchestration & Gemini frontier reasoning.",
+    stackBadges: ["Antigravity", "Gemini", "Next.js", "Firebase", "Neon DB"],
     latencyMetric: "Parallel Subagent Fan-Out",
-    roiMetric: "70–85% Ops Cycle Reduction",
+    roiMetric: "Ops time saved — measured per workflow",
     architectureStages: [
       {
         stage: "01. Trigger & Guardrail Gate",
@@ -71,7 +71,7 @@ export const AI_SOLUTIONS_DATA: AISolutionModule[] = [
       },
       {
         stage: "02. Planner & Task Decomposition",
-        component: "Carbon Reasoning Core",
+        component: "Gemini Reasoning Core",
         detail:
           "Decomposes ambiguous business objectives into deterministic DAG sub-tasks with strict JSON tool contracts.",
       },
@@ -101,10 +101,10 @@ export const AI_SOLUTIONS_DATA: AISolutionModule[] = [
     ],
     academy: {
       plainEnglishConcept:
-        "Instead of asking a single LLM prompt to do ten fragile things at once, an Agentic Workflow splits work the way an engineering studio does: a Coordinator (Carbon) breaks the goal into steps, Antigravity dispatches specialized worker agents with strict tools (database lookup, email draft, code runner), and a Reviewer agent verifies the output against rules before saving results to Firestore and Neon DB.",
+        "Instead of asking a single LLM prompt to do ten fragile things at once, an Agentic Workflow splits work the way an engineering studio does: a Coordinator (Gemini) breaks the goal into steps, Antigravity dispatches specialized worker agents with strict tools (database lookup, email draft, code runner), and a Reviewer agent verifies the output against rules before saving results to Firestore and Neon DB.",
       underTheHoodFlow: [
         "Client triggers `/api/agents/run` -> creates a `runs/{runId}` doc in Firestore with `status: 'queued'`.",
-        "Coordinator calls Carbon with structured JSON schema output to emit an ordered task graph.",
+        "Coordinator calls Gemini with structured JSON schema output to emit an ordered task graph.",
         "Antigravity fan-out executes independent tool calls concurrently via `Promise.all` with per-step timeouts.",
         "Verifier pass checks schema compliance & safety constraints; writes live progress back to Firestore so the UI updates instantly.",
       ],
@@ -120,7 +120,7 @@ export const AI_SOLUTIONS_DATA: AISolutionModule[] = [
         {
           stepNumber: 2,
           title: "Define Deterministic Tool Contracts with Zod",
-          tools: ["Carbon", "TypeScript"],
+          tools: ["Gemini", "TypeScript"],
           detail:
             "Never let an agent execute arbitrary strings. Wrap every external action (CRM lookup, SQL query, Slack/email draft) in a strict Zod schema validated before execution.",
           commandOrPackage: "src/lib/agents/tools.ts",
@@ -128,7 +128,7 @@ export const AI_SOLUTIONS_DATA: AISolutionModule[] = [
         {
           stepNumber: 3,
           title: "Wire Antigravity Parallel Orchestration Loop",
-          tools: ["Antigravity", "Carbon"],
+          tools: ["Antigravity", "Gemini"],
           detail:
             "Implement the Planner -> Parallel Workers -> Critic loop. Cap max iterations (e.g., `MAX_STEPS = 6`) so runaway loops can never spike API costs.",
           commandOrPackage: "src/app/api/agents/orchestrate/route.ts",
@@ -156,7 +156,7 @@ interface AgentTask {
 export async function POST(req: Request) {
   const { objective, runId } = await req.json();
 
-  // 1. Carbon Planner Step — decompose into bounded parallel tasks
+  // 1. Gemini Planner Step — decompose into bounded parallel tasks
   const plannedTasks: AgentTask[] = [
     { id: "t1", role: "researcher", instruction: \`Gather domain context for: \${objective}\` },
     { id: "t2", role: "executor", instruction: \`Synthesize structured deliverable for: \${objective}\` },
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
   // 2. Antigravity Fan-Out Pattern — run independent workers in parallel
   const workerOutputs = await Promise.all(
     plannedTasks.map(async (task) => {
-      // Replace with your Carbon / Vertex / Genkit model call + tool bindings
+      // Replace with your Gemini / Vertex / Genkit model call + tool bindings
       return {
         taskId: task.id,
         role: task.role,
@@ -183,8 +183,8 @@ export async function POST(req: Request) {
     results: workerOutputs,
   });
 }`,
-      systemPromptTitle: "Carbon Supervisor & Critic System Prompt",
-      systemPrompt: `You are the Hatake IT Autonomous Workflow Supervisor powered by Carbon.
+      systemPromptTitle: "Gemini Supervisor & Critic System Prompt",
+      systemPrompt: `You are the Hatake IT Autonomous Workflow Supervisor powered by Gemini.
 Your responsibility is to decompose the operator's business objective into 2–5 deterministic sub-tasks.
 
 STRICT OPERATING RULES:
@@ -210,7 +210,7 @@ STRICT OPERATING RULES:
           timeline: "4–6 Weeks",
           effortHours: "90–140 hrs",
           suggestedInvestment: "€11,000 – €18,500",
-          deliverables: "Antigravity parallel worker mesh, Carbon critic guardrails, Neon DB compliance ledger, RBAC admin portal.",
+          deliverables: "Antigravity parallel worker mesh, Gemini critic guardrails, Neon DB compliance ledger, RBAC admin portal.",
         },
       ],
       masteryChecklist: [
@@ -230,7 +230,7 @@ STRICT OPERATING RULES:
     tagline: "Zero-hallucination company assistants backed by pgvector on Neon DB",
     summary:
       "Vector databases (pgvector on Neon DB) connected to frontier LLMs for citation-grounded internal assistants, technical manual search, and citation-locked Q&A.",
-    stackBadges: ["Neon DB", "pgvector", "Carbon", "Next.js", "Firebase"],
+    stackBadges: ["Neon DB", "pgvector", "Gemini", "Next.js", "Firebase"],
     latencyMetric: "Sub-15ms HNSW Vector Recall",
     roiMetric: "100% Source-Cited Answers",
     architectureStages: [
@@ -254,7 +254,7 @@ STRICT OPERATING RULES:
       },
       {
         stage: "04. Grounded Citation Synthesis",
-        component: "Carbon Grounded Responder",
+        component: "Gemini Grounded Responder",
         detail:
           "Synthesizes answers strictly from retrieved chunks with clickable `[Source #]` citations — refusing to guess when confidence is below threshold.",
       },
@@ -272,12 +272,12 @@ STRICT OPERATING RULES:
     ],
     academy: {
       plainEnglishConcept:
-        "LLMs don't know a client's private PDFs, contracts, or product manuals — and fine-tuning is slow and still hallucinates. Retrieval-Augmented Generation (RAG) converts client documents into numeric meaning vectors stored in Neon DB (`pgvector`). When a user asks a question, we fetch the top 5 exact matching paragraphs in <15ms and instruct Carbon to answer ONLY using those paragraphs with inline citations.",
+        "LLMs don't know a client's private PDFs, contracts, or product manuals — and fine-tuning is slow and still hallucinates. Retrieval-Augmented Generation (RAG) converts client documents into numeric meaning vectors stored in Neon DB (`pgvector`). When a user asks a question, we fetch the top 5 exact matching paragraphs in <15ms and instruct Gemini to answer ONLY using those paragraphs with inline citations.",
       underTheHoodFlow: [
         "Enable `CREATE EXTENSION IF NOT EXISTS vector;` in Neon DB and create a `knowledge_chunks` table with `embedding vector(768)`.",
         "Chunk uploaded docs by headings (500 tokens, 80-token overlap) -> compute embedding -> upsert into Neon DB.",
         "At query time: verify Firebase Auth token -> embed the user's question -> run SQL cosine similarity (`1 - (embedding <=> query_vec)`) filtered by `tenant_id`.",
-        "Pass top chunks into Carbon with strict citation rules and stream tokens to the Next.js UI.",
+        "Pass top chunks into Gemini with strict citation rules and stream tokens to the Next.js UI.",
       ],
       playbook: [
         {
@@ -307,7 +307,7 @@ STRICT OPERATING RULES:
         {
           stepNumber: 4,
           title: "Add Citation-Locked UI & Abstention Threshold",
-          tools: ["Carbon", "Vercel"],
+          tools: ["Gemini", "Vercel"],
           detail:
             "If top cosine similarity < 0.72, return a clean 'No verified internal source found' response rather than letting the model improvise.",
           commandOrPackage: "SIMILARITY_FLOOR = 0.72",
@@ -395,7 +395,7 @@ RULES:
     tagline: "End-to-end Next.js platforms with real-time AI chat, voice & analytics",
     summary:
       "Production multi-tenant Next.js applications featuring embedded real-time AI copilots, voice interfaces, predictive telemetry, and subscription-ready architecture.",
-    stackBadges: ["Next.js", "Firebase", "Neon DB", "Vercel", "Carbon"],
+    stackBadges: ["Next.js", "Firebase", "Neon DB", "Vercel", "Gemini"],
     latencyMetric: "Mobile-First 60fps UX",
     roiMetric: "Production-Ready Multi-Tenant SaaS",
     architectureStages: [
@@ -413,7 +413,7 @@ RULES:
       },
       {
         stage: "03. Embedded AI Copilot & Structured Actions",
-        component: "Carbon Streaming + UI Generative Cards",
+        component: "Gemini Streaming + UI Generative Cards",
         detail:
           "Streams live AI responses and renders interactive React action widgets (charts, forecasts, editable drafts) directly in-app.",
       },
@@ -464,7 +464,7 @@ RULES:
         {
           stepNumber: 3,
           title: "Build Streaming Copilot & Structured UI Responses",
-          tools: ["Carbon", "Framer Motion"],
+          tools: ["Gemini", "Framer Motion"],
           detail:
             "Use `ReadableStream` / Server-Sent Events so the first AI words appear in <200ms on mobile, accompanied by interactive confirmation buttons.",
           commandOrPackage: "src/app/api/copilot/stream/route.ts",
@@ -545,13 +545,13 @@ GUIDELINES:
     tagline: "Automated image, video, 3D WebGL asset & audio synthesis workflows",
     summary:
       "Automated image, video, 3D WebGL asset, and spatial audio generation workflows integrated directly into interactive storefronts, games, and brand platforms.",
-    stackBadges: ["3D Animations", "Carbon", "Firebase", "Vercel", "Three.js"],
+    stackBadges: ["3D Animations", "Gemini", "Firebase", "Vercel", "Three.js"],
     latencyMetric: "Async Queue + Live Preview",
-    roiMetric: "10x Asset Production Speed",
+    roiMetric: "Asset throughput — measured per project",
     architectureStages: [
       {
         stage: "01. Multimodal Prompt & Reference Intake",
-        component: "Carbon Vision & Style Conditioning",
+        component: "Gemini Vision & Style Conditioning",
         detail:
           "Analyzes reference imagery, brand palettes, or CAD/sketch inputs to produce locked style-consistent generation specs.",
       },
@@ -587,10 +587,10 @@ GUIDELINES:
     ],
     academy: {
       plainEnglishConcept:
-        "Generative media (high-res images, 3D textures, video, voice) takes 4–40 seconds per asset — which will timeout standard web requests if done synchronously. The production pattern is an Async Job Pipeline: accept the user's brief, create a Firestore job doc (`status: 'processing'`), run Carbon prompt enrichment + media synthesis in the background, optimize the output file size, and push the ready URL live to the user's 3D/2D canvas.",
+        "Generative media (high-res images, 3D textures, video, voice) takes 4–40 seconds per asset — which will timeout standard web requests if done synchronously. The production pattern is an Async Job Pipeline: accept the user's brief, create a Firestore job doc (`status: 'processing'`), run Gemini prompt enrichment + media synthesis in the background, optimize the output file size, and push the ready URL live to the user's 3D/2D canvas.",
       underTheHoodFlow: [
         "Client submits brief or reference image -> API creates `media_jobs/{jobId}` in Firestore.",
-        "Carbon expands brief into a deterministic art-direction spec (lighting, camera lens, palette hexes, negative constraints).",
+        "Gemini expands brief into a deterministic art-direction spec (lighting, camera lens, palette hexes, negative constraints).",
         "Media worker generates asset -> compresses to WebP / Draco `.glb` -> stores public CDN URL.",
         "Firestore `onSnapshot` fires on client -> React Three Fiber or Framer Motion reveals the asset smoothly.",
       ],
@@ -598,7 +598,7 @@ GUIDELINES:
         {
           stepNumber: 1,
           title: "Build Brand Style-Lock Conditioning Layer",
-          tools: ["Carbon", "TypeScript"],
+          tools: ["Gemini", "TypeScript"],
           detail:
             "Create reusable JSON style presets (color tokens, camera focal length, lighting rig) so every generated asset matches the client's brand identity.",
           commandOrPackage: "src/lib/media/stylePresets.ts",
@@ -653,7 +653,7 @@ export function buildConditionedMediaPrompt(subject: string, preset = NORDIC_OBS
   ].join(" | ");
 }`,
       systemPromptTitle: "Multimodal Art-Direction & Vision QA Prompt",
-      systemPrompt: `You are the Hatake IT Multimodal Art Director powered by Carbon.
+      systemPrompt: `You are the Hatake IT Multimodal Art Director powered by Gemini.
 Transform the user's raw asset request into a deterministic production specification JSON:
 {
   "conditionedPrompt": "...",
@@ -685,7 +685,7 @@ Always preserve the client's locked brand palette and lighting constraints.`,
         },
       ],
       masteryChecklist: [
-        { id: "mm-1", label: "Author deterministic style-preset JSON conditioners in Carbon" },
+        { id: "mm-1", label: "Author deterministic style-preset JSON conditioners in Gemini" },
         { id: "mm-2", label: "Build non-blocking media job queue with live Firestore progress states" },
         { id: "mm-3", label: "Enforce WebP/AVIF & texture size caps for instant mobile loading" },
         { id: "mm-4", label: "Lazy-load React Three Fiber canvas via next/dynamic (ssr: false)" },
@@ -701,9 +701,9 @@ Always preserve the client's locked brand palette and lighting constraints.`,
     tagline: "AI pricing engines, demand forecasting, smart catalog search & B2B support",
     summary:
       "AI-driven B2B tier pricing calculators, inventory demand forecasting, automated order support agents, and semantic catalog search built for high-margin commerce.",
-    stackBadges: ["Neon DB", "Next.js", "Carbon", "Firebase", "Vercel"],
+    stackBadges: ["Neon DB", "Next.js", "Gemini", "Firebase", "Vercel"],
     latencyMetric: "< 50ms Semantic SKU Lookup",
-    roiMetric: "+18–35% Conversion & AOV Lift",
+    roiMetric: "Conversion lift — measured after launch",
     architectureStages: [
       {
         stage: "01. Natural-Language & Visual Catalog Search",
@@ -719,7 +719,7 @@ Always preserve the client's locked brand palette and lighting constraints.`,
       },
       {
         stage: "03. Predictive Stock & Reorder Signals",
-        component: "Neon PostgreSQL Time-Series + Carbon Analysis",
+        component: "Neon PostgreSQL Time-Series + Gemini Analysis",
         detail:
           "Detects velocity spikes, seasonal lead-time risks, and dead-stock bundles for purchasing teams.",
       },
@@ -743,9 +743,9 @@ Always preserve the client's locked brand palette and lighting constraints.`,
     ],
     academy: {
       plainEnglishConcept:
-        "The golden rule of E-Commerce & B2B AI: use Carbon AI to understand messy human inputs (a buyer pasting a 40-line email list of items or asking 'which bracket fits a 38mm rail?') and map them to exact SKU IDs in Neon DB — then execute ALL pricing, VAT, discount tiers, and margin floors in deterministic TypeScript/SQL math so quotes are 100.00% accurate to the cent.",
+        "The golden rule of E-Commerce & B2B AI: use Gemini AI to understand messy human inputs (a buyer pasting a 40-line email list of items or asking 'which bracket fits a 38mm rail?') and map them to exact SKU IDs in Neon DB — then execute ALL pricing, VAT, discount tiers, and margin floors in deterministic TypeScript/SQL math so quotes are 100.00% accurate to the cent.",
       underTheHoodFlow: [
-        "Buyer types natural query or uploads a CSV/text request -> Carbon extracts structured `{ query, quantity, constraints }[]`.",
+        "Buyer types natural query or uploads a CSV/text request -> Gemini extracts structured `{ query, quantity, constraints }[]`.",
         "Neon DB hybrid query matches each line item to exact `sku_id`, live stock count, and wholesale tier table.",
         "Deterministic TypeScript pricing engine computes unit price, tier break, shipping weight, and enforces minimum margin floor.",
         "Draft quote saves to Firestore/Neon DB for instant buyer checkout or 1-click sales rep approval.",
@@ -762,9 +762,9 @@ Always preserve the client's locked brand palette and lighting constraints.`,
         {
           stepNumber: 2,
           title: "Separate AI Intent Extraction from Deterministic Math",
-          tools: ["Carbon", "TypeScript"],
+          tools: ["Gemini", "TypeScript"],
           detail:
-            "Have Carbon output `{ skuCandidates, requestedQty }` JSON only. Compute totals in integer cents (`unitCents * qty`) inside tested TypeScript functions.",
+            "Have Gemini output `{ skuCandidates, requestedQty }` JSON only. Compute totals in integer cents (`unitCents * qty`) inside tested TypeScript functions.",
           commandOrPackage: "src/lib/commerce/calculateQuote.ts",
         },
         {
@@ -859,9 +859,9 @@ CRITICAL: Never output or invent prices, discounts, or totals. All pricing is co
     tagline: "Ultra-low-latency streaming AI APIs deployed on Vercel Edge Functions",
     summary:
       "Ultra-low-latency streaming AI endpoints, intelligent request routers, semantic edge caches, and token-protected gateways deployed across Vercel's global Edge network.",
-    stackBadges: ["Vercel", "Carbon", "Next.js", "Neon DB", "GitHub"],
+    stackBadges: ["Vercel", "Gemini", "Next.js", "Neon DB", "GitHub"],
     latencyMetric: "< 35ms Edge Gateway Overhead",
-    roiMetric: "40–65% Inference Cost Savings",
+    roiMetric: "Inference cost — measured per workload",
     architectureStages: [
       {
         stage: "01. Edge Authentication & Rate Shield",
@@ -873,7 +873,7 @@ CRITICAL: Never output or invent prices, discounts, or totals. All pricing is co
         stage: "02. Semantic Cache & Complexity Router",
         component: "Tiered Model Routing Engine",
         detail:
-          "Serves instant cached responses for frequent canonical queries and routes simple classifications vs. deep reasoning to optimal Carbon tiers.",
+          "Serves instant cached responses for frequent canonical queries and routes simple classifications vs. deep reasoning to optimal Gemini tiers.",
       },
       {
         stage: "03. Web-Standard ReadableStream SSE",
@@ -901,10 +901,10 @@ CRITICAL: Never output or invent prices, discounts, or totals. All pricing is co
     ],
     academy: {
       plainEnglishConcept:
-        "Traditional servers cold-start slowly and buffer responses before sending anything to the user's phone. Vercel Edge Functions boot in milliseconds across global data centers (including Stockholm/Europe) using Web-Standard `Request`/`Response` streams. By adding an Edge Router in front of Carbon, you reject unauthenticated traffic instantly, answer repeat questions from cache in 20ms, stream new answers word-by-word, and log analytics asynchronously after the user already has their answer.",
+        "Traditional servers cold-start slowly and buffer responses before sending anything to the user's phone. Vercel Edge Functions boot in milliseconds across global data centers (including Stockholm/Europe) using Web-Standard `Request`/`Response` streams. By adding an Edge Router in front of Gemini, you reject unauthenticated traffic instantly, answer repeat questions from cache in 20ms, stream new answers word-by-word, and log analytics asynchronously after the user already has their answer.",
       underTheHoodFlow: [
         "Request hits nearest Vercel Edge POP -> Web Crypto verifies token & sliding-window rate limit in <5ms.",
-        "Router computes complexity score: cached hit returns immediately; fast intent routes to lightweight tier; complex synthesis routes to Carbon High.",
+        "Router computes complexity score: cached hit returns immediately; fast intent routes to lightweight tier; complex synthesis routes to Gemini High.",
         "Edge route opens a `TransformStream` / `ReadableStream` piping SSE chunks directly to the browser.",
         "`waitUntil()` logs token usage and p95 latency to Neon DB over HTTP (`@neondatabase/serverless`) without adding 1ms to user wait time.",
       ],
@@ -920,9 +920,9 @@ CRITICAL: Never output or invent prices, discounts, or totals. All pricing is co
         {
           stepNumber: 2,
           title: "Add Tiered Model Routing & Automatic Fallback",
-          tools: ["Carbon", "Antigravity"],
+          tools: ["Gemini", "Antigravity"],
           detail:
-            "Classify prompt intent (or length/tool count) to route trivial formatting tasks cheaply while reserving deep Carbon reasoning for complex synthesis, with automatic retry fallback on 429/503.",
+            "Classify prompt intent (or length/tool count) to route trivial formatting tasks cheaply while reserving deep Gemini reasoning for complex synthesis, with automatic retry fallback on 429/503.",
           commandOrPackage: "src/lib/edge/modelRouter.ts",
         },
         {
@@ -953,7 +953,7 @@ export async function POST(req: Request) {
     async start(controller) {
       const chunks = [
         "⚡ [Edge POP:arn1 Stockholm] ",
-        "Routing request to Carbon reasoning core...\\n\\n",
+        "Routing request to Gemini reasoning core...\\n\\n",
         \`Verified synthesis for: "\${String(prompt).slice(0, 80)}"\`,
       ];
 
@@ -990,7 +990,7 @@ Keep token density high, structure outputs cleanly, and respect the caller's max
           timeline: "2–3 Weeks",
           effortHours: "40–60 hrs",
           suggestedInvestment: "€4,800 – €8,000",
-          deliverables: "Vercel Edge SSE gateway, JWT & rate-limit shield, tiered Carbon router, Neon HTTP usage telemetry.",
+          deliverables: "Vercel Edge SSE gateway, JWT & rate-limit shield, tiered Gemini router, Neon HTTP usage telemetry.",
         },
         {
           tier: "Global Multi-Region AI API Platform",

@@ -3,6 +3,12 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { inquiries } from "@/db/schema";
 import { readFallbackStore, writeFallbackStore } from "@/lib/server-store";
+import { notifyLead } from "@/lib/notify";
+import {
+  DEFAULT_BUDGET_RANGE,
+  DEFAULT_TIMELINE,
+  SERVICE_CATEGORIES,
+} from "@/data/inquiry";
 
 export async function GET() {
   try {
@@ -43,14 +49,30 @@ export async function POST(req: Request) {
     const body = await req.json();
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim();
-    const serviceCategory = String(body.serviceCategory || "AI Solutions").trim();
-    const budgetRange = String(body.budgetRange || "€10k – €25k").trim();
-    const timeline = String(body.timeline || "4–6 Weeks").trim();
+    const rawCategory = String(body.serviceCategory || "AI Solutions").trim();
+    const serviceCategory = SERVICE_CATEGORIES.includes(
+      rawCategory as (typeof SERVICE_CATEGORIES)[number]
+    )
+      ? rawCategory
+      : "AI Solutions";
+    const budgetRange = String(body.budgetRange || DEFAULT_BUDGET_RANGE).trim();
+    const timeline = String(body.timeline || DEFAULT_TIMELINE).trim();
     const details = String(body.details || "").trim();
+    const locale = ["en", "sv", "zh"].includes(String(body.locale))
+      ? String(body.locale)
+      : "en";
 
     if (name.length < 2 || !email.includes("@") || details.length < 10) {
       return NextResponse.json(
         { error: "Please complete all required inquiry fields." },
+        { status: 400 }
+      );
+    }
+
+    // GDPR: nothing is stored or emailed without an explicit consent flag.
+    if (body.consent !== true) {
+      return NextResponse.json(
+        { error: "Consent is required before an inquiry can be stored." },
         { status: 400 }
       );
     }
@@ -70,6 +92,23 @@ export async function POST(req: Request) {
             status: "New",
           })
           .returning();
+
+        // A stored row nobody opens is a lost lead — notify immediately.
+        // Never let a mail failure fail the submission.
+        void notifyLead({
+          subject: `New project inquiry — ${name}`,
+          replyTo: email,
+          fields: [
+            { label: "Name", value: name },
+            { label: "Email", value: email },
+            { label: "Service", value: serviceCategory },
+            { label: "Budget", value: budgetRange },
+            { label: "Timeline", value: timeline },
+            { label: "Brief", value: details },
+            { label: "Form language", value: locale },
+            { label: "Stored in", value: "Neon Postgres + Cloud Firestore" },
+          ],
+        });
 
         return NextResponse.json({
           ok: true,
@@ -99,6 +138,21 @@ export async function POST(req: Request) {
     };
     store.inquiries = [item, ...store.inquiries];
     writeFallbackStore(store);
+
+    void notifyLead({
+      subject: `New project inquiry (no database) — ${name}`,
+      replyTo: email,
+      fields: [
+        { label: "Name", value: name },
+        { label: "Email", value: email },
+        { label: "Service", value: serviceCategory },
+        { label: "Budget", value: budgetRange },
+        { label: "Timeline", value: timeline },
+        { label: "Brief", value: details },
+        { label: "Form language", value: locale },
+        { label: "Stored in", value: "Ephemeral container file — verify before relying on it" },
+      ],
+    });
 
     return NextResponse.json({ ok: true, source: "fallback", item });
   } catch {

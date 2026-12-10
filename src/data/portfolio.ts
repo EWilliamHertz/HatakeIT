@@ -31,6 +31,11 @@ export const DEPLOYMENT_STATUSES: DeploymentStatus[] = [
   "R&D / Prototype",
 ];
 
+export interface PortfolioGalleryImage {
+  src: string;
+  caption: string;
+}
+
 export interface PortfolioProject {
   id: string;
   slug: string;
@@ -42,6 +47,13 @@ export interface PortfolioProject {
   metrics: string;
   tags: string[];
   imageUrl?: string;
+  /**
+   * 16:10 cover rendered on the archive card. Generated automatically by
+   * `npm run capture:portfolio` into /public/images/portfolio/<slug>/cover.png.
+   */
+  coverImage?: string;
+  /** Click-through gallery shown in the project modal. */
+  gallery?: PortfolioGalleryImage[];
   featured: boolean;
   visible: boolean;
   createdAt?: string;
@@ -247,7 +259,9 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
     slug: "hatake-b2b-shop",
     title: "Hatake.Shop — Svensk TCG- & Hobbybutik",
     category: "E-Commerce",
-    url: "https://b2b.hatake.shop",
+    // The Swedish retail store. b2b.hatake.shop is the separate international
+    // business platform, so it must not be used as this build's address.
+    url: "https://hatake.shop",
     summary:
       "Swedish trading-card and hobby store: sealed TCG product, booster boxes, graded cards, binders, sleeves and collector merchandise, dispatched from Swedish stock in 1–3 days.",
     architecture:
@@ -256,6 +270,22 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
     tags: ["Next.js", "Vercel", "TCG Retail", "Svenska"],
     status: "Proprietary Venture",
     featured: true,
+    visible: true,
+  },
+  {
+    id: "hatake-b2b-portal",
+    slug: "hatake-b2b-portal",
+    title: "B2B.Hatake.Shop — Wholesale Portal for TCG Retailers",
+    category: "E-Commerce",
+    url: "https://b2b.hatake.shop",
+    summary:
+      "An international business-to-business portal in the making, for trading-card-game shops and entrepreneurs: wholesale ordering, case pricing and account-based purchasing on top of the catalogue the retail store already runs.",
+    architecture:
+      "Wholesale is a pricing-and-permissions problem before it is a storefront. Prices belong to an account tier rather than to a product, so the catalogue cannot be cached as public HTML the way the retail store is: stock and case availability are read at request time, and access is gated per buyer rather than per route.",
+    metrics: "B2B wholesale · in development",
+    tags: ["Next.js", "Vercel", "Wholesale", "B2B"],
+    status: "R&D / Prototype",
+    featured: false,
     visible: true,
   },
   {
@@ -336,6 +366,20 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "Cards are a rendering problem as much as a rules problem, so the client owns the board while match data stays server-authoritative. The app is a client-rendered shell, which keeps the first paint small and lets the card payload stream in behind it.",
     metrics: "Digital TCG · no install",
     tags: ["Browser Game", "Card Game", "Vercel", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H01_hyper_v3.webp",
+        caption: "GlimmerFall AWK-H 1st Edition — hyper rare card art",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H04_hyper_v3.webp",
+        caption: "GlimmerFall AWK-H 1st Edition — hyper rare card art",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H07_hyper_v3.webp",
+        caption: "GlimmerFall AWK-H 1st Edition — hyper rare card art",
+      },
+    ],
     status: "Proprietary Venture",
     featured: true,
     visible: true,
@@ -352,6 +396,20 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "One hub routes players into six separate builds without pretending they are one application. Each title keeps its own deployment and release cadence, so a broken build in the roguelike cannot take the card game offline.",
     metrics: "2D pixel MMORPG · universe hub",
     tags: ["Next.js", "Vercel", "MMORPG", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H02_hyper_v3.webp",
+        caption: "GlimmerFall universe — AWK-H 1st Edition card art",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H05_hyper_v3.webp",
+        caption: "GlimmerFall universe — AWK-H 1st Edition card art",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H08_hyper_v3.webp",
+        caption: "GlimmerFall universe — AWK-H 1st Edition card art",
+      },
+    ],
     status: "Proprietary Venture",
     featured: true,
     visible: true,
@@ -368,6 +426,16 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "Procedural generation runs on deterministic seeds so a run can be reproduced and debugged instead of argued about. Combat is twin-stick — pointer or touch — which means the input layer, not the renderer, sets the difficulty curve on phones.",
     metrics: "Twin-stick roguelike · procedural",
     tags: ["Browser Game", "Roguelike", "Procedural", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H03_hyper_v3.webp",
+        caption: "Crypts — champion roster art from the GlimmerFall set",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H06_hyper_v3.webp",
+        caption: "Crypts — champion roster art from the GlimmerFall set",
+      },
+    ],
     status: "Proprietary Venture",
     featured: false,
     visible: true,
@@ -384,6 +452,16 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "Turn order is explicit state, so combat resolves from a queue rather than animation callbacks — a design choice that keeps save files valid across balance patches. Chapters are data, not code, which lets story content grow without redeploying the engine.",
     metrics: "10 chapters · turn-based",
     tags: ["Browser Game", "JRPG", "Turn-Based", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H02_hyper_v3.webp",
+        caption: "Chronicles of the Fractured Nexus — set artwork",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H07_hyper_v3.webp",
+        caption: "Chronicles of the Fractured Nexus — set artwork",
+      },
+    ],
     status: "Proprietary Venture",
     featured: false,
     visible: true,
@@ -400,6 +478,16 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "Idle games earn offline, so progression is computed from elapsed time on return rather than ticked continuously in a background tab. That keeps the client light and makes the numbers identical whether the player was away for ten minutes or ten days.",
     metrics: "322 Awakening cards · 7 skills",
     tags: ["Browser Game", "Idle RPG", "Progression", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H05_hyper_v3.webp",
+        caption: "Idle — faction awakening card art",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H08_hyper_v3.webp",
+        caption: "Idle — faction awakening card art",
+      },
+    ],
     status: "Proprietary Venture",
     featured: false,
     visible: true,
@@ -416,6 +504,16 @@ export const INITIAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "Music and long-form reading share one page, so audio never blocks the reader: the OST loads on intent, and chapter pages are served as image sequences rather than a single heavy document. Faction lore links directly to the games that use it.",
     metrics: "Manga · OST · four factions",
     tags: ["Next.js", "Vercel", "Manga Reader", "GlimmerFall"],
+    gallery: [
+      {
+        src: "/images/glimmerfall/hyper/AWK_H01_hyper_v3.webp",
+        caption: "The Fractured Nexus — manga key art from the set",
+      },
+      {
+        src: "/images/glimmerfall/hyper/AWK_H06_hyper_v3.webp",
+        caption: "The Fractured Nexus — manga key art from the set",
+      },
+    ],
     status: "Proprietary Venture",
     featured: false,
     visible: true,

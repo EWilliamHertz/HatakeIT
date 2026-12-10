@@ -9,33 +9,11 @@ import "@fontsource/jetbrains-mono/600.css";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { MemoProvider } from "@/components/ui/FounderMemo";
+import { ORGANIZATION_SCHEMA, metadata as siteMetadata, viewport as siteViewport } from "@/lib/seo";
 
-export const viewport: Viewport = {
-  themeColor: "#050B14",
-  width: "device-width",
-  initialScale: 1,
-};
-
-export const metadata: Metadata = {
-  metadataBase: new URL("https://hatakeit.firebaseapp.com"),
-  title: {
-    default: "Hatake IT — Nordic Technology | Autonomous AI & Web Engineering",
-    template: "%s | Hatake IT — Nordic Technology",
-  },
-  description:
-    "Hatake IT (Nordic Technology) is an anonymous Nordic software engineering and autonomous AI studio specializing in Next.js, 3D WebGL, Firebase, Vercel, Neon DB, Antigravity, and Carbon.",
-  icons: {
-    icon: "/images/hatake-it-icon.png",
-    apple: "/images/hatake-it-icon.png",
-  },
-  openGraph: {
-    title: "Hatake IT — Nordic Technology",
-    description:
-      "Nordic Precision. Autonomous AI & Full-Stack Web Engineering.",
-    type: "website",
-    images: ["/images/hatake-it-logo.jpg"],
-  },
-};
+export const viewport: Viewport = siteViewport;
+export const metadata: Metadata = siteMetadata;
 
 export default function RootLayout({
   children,
@@ -45,11 +23,18 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="font-sans antialiased bg-obsidian text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-100">
-        <div className="relative flex min-h-dvh flex-col nordic-grid-bg">
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </div>
+        <script
+          type="application/ld+json"
+          // Structured data is static and authored above — no user input.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_SCHEMA) }}
+        />
+        <MemoProvider>
+          <div className="relative flex min-h-dvh flex-col nordic-grid-bg">
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </div>
+        </MemoProvider>
       </body>
     </html>
   );
